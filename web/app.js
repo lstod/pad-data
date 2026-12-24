@@ -344,19 +344,22 @@ function renderZones() {
     <th class="num">Peak g</th><th class="num">Sustained g</th><th class="num">Seconds</th></tr></thead><tbody>${rows}</tbody></table></details>`;
 }
 
+function radarTable(scored) {
+  const axes = [['cold_bite', 'Cold bite'], ['average_mu', 'Average mu'], ['fade', 'Fade resistance (once bedded)'],
+    ['wear_life', 'Wear life'], ['bed_in', 'Bed-in speed'], ['noise', 'Low noise'], ['dust', 'Low dust']];
+  return `<table><thead><tr><th>Manufacturer opinion: ${scored[0].brand}'s 1–10 scores, higher is better</th>${scored.map((p) => `<th class="num">${padName(p)}</th>`).join('')}</tr></thead><tbody>
+    ${axes.map(([k, label]) => `<tr><td>${label}</td>${scored.map((p) => `<td class="num">${p.radar[k] ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <p class="hint">Read off ${scored.map((p) => `<a href="${p.radar.url}">${padName(p)}'s chart</a>`).join(', ')}. Never used in the bias maths.</p>`;
+}
+
 function renderCompare(front, rear) {
   const pads = front === rear ? [front] : [front, rear];
   const scored = pads.filter((p) => p.radar);
   const unscored = pads.filter((p) => !p.radar);
   const claims = (p) => (p.claims || []).map((c) => `<li>“${c.quote}” <a href="${c.url}">source</a></li>`).join('') || '<li>No published claims recorded.</li>';
-  let radar = '<p class="hint">Manufacturer opinion: no 1–10 scores (cold bite, average grip, fade, wear life, bed-in, noise, dust) are recorded for these pads in this snapshot. Scores, when present, are never used in the bias maths.</p>';
+  let radar = '<p class="hint">Manufacturer opinion: no 1–10 scores (cold bite, average grip, fade, wear life, bed-in, noise, dust) are recorded for these pads in this snapshot. Scores, when present, are never used in the bias maths. EBC\'s scores for compounds without a friction curve are under the pad pickers.</p>';
   if (scored.length) {
-    const axes = [['cold_bite', 'Cold bite'], ['average_mu', 'Average mu'], ['fade', 'Fade resistance (once bedded)'],
-      ['wear_life', 'Wear life'], ['bed_in', 'Bed-in speed'], ['noise', 'Low noise'], ['dust', 'Low dust']];
-    radar = `<table><thead><tr><th>Manufacturer opinion: ${scored[0].brand}'s 1–10 scores, higher is better</th>${scored.map((p) => `<th class="num">${padName(p)}</th>`).join('')}</tr></thead><tbody>
-      ${axes.map(([k, label]) => `<tr><td>${label}</td>${scored.map((p) => `<td class="num">${p.radar[k] ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>
-      <p class="hint">Read off ${scored.map((p) => `<a href="${p.radar.url}">${padName(p)}'s chart</a>`).join(' and ')}. Never used in the bias maths.</p>
-      ${unscored.map((p) => `<p class="hint">No 1–10 scores recorded for ${padName(p)}.</p>`).join('')}`;
+    radar = `${radarTable(scored)}${unscored.map((p) => `<p class="hint">No 1–10 scores recorded for ${padName(p)}.</p>`).join('')}`;
   }
   $('compare').innerHTML = `${radar}<div class="grid"><div><h3>${padName(front)} (front)</h3><ul>${claims(front)}</ul></div>
     <div><h3>${padName(rear)} (rear)</h3><ul>${claims(rear)}</ul></div></div>`;
@@ -427,7 +430,8 @@ function refillPads() {
   fillPads($('rear-pad'), $('rear-pad').value || 'ebc/rp-x', onlyFit);
   const unpublished = state.data.pads.filter((p) => p.kind === 'unpublished');
   $('unpublished').innerHTML = `<summary>${unpublished.length} compounds are listed but can't be selected</summary><ul>${unpublished
-    .map((p) => `<li><strong>${padName(p)}</strong>: ${unpublishedText(p)}.${p.claims?.length ? ` ${quoteList(p)}` : ` <a href="${p.source.url}">source</a>`}</li>`).join('')}</ul>`;
+    .map((p) => `<li><strong>${padName(p)}</strong>: ${unpublishedText(p)}.${p.claims?.length ? ` ${quoteList(p)}` : ` <a href="${p.source.url}">source</a>`}</li>`).join('')}</ul>${
+    unpublished.some((p) => p.radar) ? radarTable(unpublished.filter((p) => p.radar)) : ''}`;
   const fits = Object.entries(state.fit);
   $('fitment-note').hidden = !onlyFit;
   $('fitment-note').innerHTML = onlyFit
