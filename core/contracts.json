@@ -1,0 +1,22 @@
+{
+  "source": "core/src/pad.rt",
+  "tag_format": "// contract: <name>",
+  "contracts": [
+    { "name": "interp-span", "function": "interp", "tag": "// contract: interp-span" },
+    { "name": "interp-between", "function": "interp", "tag": "// contract: interp-between" },
+    { "name": "curve_min-exact", "function": "curve_min", "tag": "// contract: curve_min-exact" },
+    { "name": "curve_max-exact", "function": "curve_max", "tag": "// contract: curve_max-exact" },
+    { "name": "bias-range", "function": "bias_milli", "tag": "// contract: bias-range" },
+    { "name": "ideal-def", "function": "ideal_milli", "tag": "// contract: ideal-def" },
+    { "name": "verdict-nodata", "function": "verdict", "tag": "// contract: verdict-nodata" },
+    { "name": "verdict-rear-sound", "function": "verdict", "tag": "// contract: verdict-rear-sound" },
+    { "name": "verdict-rear-complete", "function": "verdict", "tag": "// contract: verdict-rear-complete" },
+    { "name": "verdict-front-sound", "function": "verdict", "tag": "// contract: verdict-front-sound" },
+    { "name": "verdict-front-complete", "function": "verdict", "tag": "// contract: verdict-front-complete" },
+    { "name": "verdict-mixed-witness", "function": "verdict", "tag": "// contract: verdict-mixed-witness" },
+    { "name": "c_to_f-outward", "function": "c_to_f_outward", "tag": "// contract: c_to_f-outward" },
+    { "name": "f_to_c-half", "function": "f_to_c_display", "tag": "// contract: f_to_c-half" },
+    { "name": "f_span-inward", "function": "f_span_to_c_inward", "tag": "// contract: f_span-inward" },
+    { "name": "no-overflow", "function": "*", "tag": "generated" }
+  ]
+}
