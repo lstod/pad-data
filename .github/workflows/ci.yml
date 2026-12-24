@@ -30,6 +30,7 @@ jobs:
           docker run --rm "$RATTLE_IMAGE" sh -c 'command -v rattle-run python3 /usr/bin/time; rattle-run --help 2>&1 | head -40; ls /opt/rattle /opt/rattle/bin' || true
       - name: Proved build of spike/hello
         run: |
+          mkdir -p build
           free -m
           ( peak=0; while sleep 2; do u=$(free -m | awk '/Mem:/{print $3}'); [ "$u" -gt "$peak" ] && peak=$u && echo "$peak" > /tmp/peak; done ) &
           sampler=$!
