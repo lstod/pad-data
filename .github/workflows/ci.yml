@@ -2,6 +2,7 @@ name: ci
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
     inputs:
       skip_proofs:
@@ -223,6 +224,7 @@ jobs:
 
   deploy:
     needs: site
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     permissions:
       pages: write
