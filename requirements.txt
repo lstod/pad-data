@@ -1,0 +1,9 @@
+# Local tools only: chart extraction (scripts/extract.py) and telemetry
+# (scripts/telemetry.py). CI does not install these; scripts/check_data.py is
+# pure stdlib.
+numpy
+Pillow
+PyMuPDF
+scipy
+fitparse==1.2.0
+filterpy
