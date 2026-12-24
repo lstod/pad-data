@@ -1,0 +1,72 @@
+-- The vocabulary of pad.rt's contracts. All of it is exact arithmetic on natural numbers:
+-- a rational x / y is the pair (x, y) with 0 < y, and comparisons are cross-multiplied.
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, max, min
+from native.List use get_or
+
+-- A curve is two arrays of 32 entries, temperatures `ts` and mu in thousandths `ms`, of which the first `n` count.
+abbrev pub at : List ℕ → ℕ → ℕ
+at xs i = get_or xs i 0
+
+-- On segment i, from (at ts i, at ms i) to (at ts (i+1), at ms (i+1)), the curve's exact value at t is
+-- num ts ms i t / den ts i.
+abbrev pub num : List ℕ → List ℕ → ℕ → ℕ → ℕ
+num ts ms i t = at ms i * (at ts (suc i) - t) + at ms (suc i) * (t - at ts i)
+
+abbrev pub den : List ℕ → ℕ → ℕ
+den ts i = at ts (suc i) - at ts i
+
+-- t lies on segment i of a curve of n points.
+abbrev pub on : List ℕ → ℕ → ℕ → ℕ → Type 0
+on ts n i t = (suc i < n) × (at ts i ≤ t) × (t ≤ at ts (suc i))
+
+-- [t0, t1] is not inside the curve's span.
+abbrev pub outside : List ℕ → ℕ → ℕ → ℕ → Type 0
+outside ts n t0 t1 = (t0 < at ts 0) ⊎ (at ts (n - 1) < t1)
+
+-- A valid curve: 2 to 32 points, temperatures strictly increasing and at most 4000, mu at most 1000.
+abbrev pub curve : List ℕ → List ℕ → ℕ → Type 0
+curve ts ms n =
+    (2 ≤ n) × (n ≤ 32)
+    × ((i : ℕ) → suc i < n → at ts i < at ts (suc i))
+    × ((i : ℕ) → i < n → at ts i ≤ 4000)
+    × ((i : ℕ) → i < n → at ms i ≤ 1000)
+
+-- Every point's mu is above the band u, so mu minus u stays strictly positive.
+abbrev pub above : List ℕ → ℕ → ℕ → Type 0
+above ms n u = (i : ℕ) → i < n → u < at ms i
+
+-- x / y lies within ±u (thousandths) of the curve's exact value on segment i at t.
+abbrev pub banded : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+banded ts ms u i t x y =
+    (0 < y)
+    × (x * den ts i ≤ y * num ts ms i t + u * y * den ts i)
+    × (y * num ts ms i t ≤ x * den ts i + u * y * den ts i)
+
+-- psi = (wf * l + h * a) / (1000 * l), for wf and a in thousandths and h, l in mm.
+abbrev pub psi_num : ℕ → ℕ → ℕ → ℕ → ℕ
+psi_num wf l h a = wf * l + h * a
+
+-- phi = kf * (x / y) / (kf * (x / y) + kr * (v / w)), compared with psi = p / q.
+abbrev pub phi_ge : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+phi_ge kf kr x y v w p q = p * (kf * x * w + kr * v * y) ≤ q * (kf * x * w)
+
+abbrev pub phi_gt : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+phi_gt kf kr x y v w p q = p * (kf * x * w + kr * v * y) < q * (kf * x * w)
+
+abbrev pub phi_le : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+phi_le kf kr x y v w p q = q * (kf * x * w) ≤ p * (kf * x * w + kr * v * y)
+
+abbrev pub phi_lt : ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+phi_lt kf kr x y v w p q = q * (kf * x * w) < p * (kf * x * w + kr * v * y)
+
+-- (t, i, x, y) is one pad's part of a point of the box: t in [t0, t1] on segment i, and mu = x / y within ±u
+-- of the curve there.
+abbrev pub pt : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+pt ts ms n u t0 t1 i t x y = on ts n i t × (t0 ≤ t) × (t ≤ t1) × banded ts ms u i t x y
+
+-- [t0, t1] is inside the curve's span.
+abbrev pub inside : List ℕ → ℕ → ℕ → ℕ → Type 0
+inside ts n t0 t1 = (at ts 0 ≤ t0) × (t1 ≤ at ts (n - 1))

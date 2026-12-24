@@ -1,0 +1,737 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use ℕ, ◌*◌, ◌+◌, ◌-◌, ◌/◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌, max, min
+from RattleIntegers.Proofs.Integer use integers
+from native.List use get_elem?-eq-get_or, get_or-eq_default, lengths
+from native.Nat use mul-pos, mul-le-mul_right, mul-le-mul_left, le_of_mul-le-mul_right, add-mul, mul-add, mul-le-mul, mul-add, div-mul-le_self, lt-div-mul-add
+from std.Logic use inl, inr
+from std.Path use ap, subst, sym, ◌∙◌
+from RattleGenerated.Prelude use Bool, List, false, true
+from Rattle.pad_core.specs use at, num, den, on, pt, psi_num, phi_ge, phi_gt, phi_le, phi_lt
+from Rattle.pad_core.crate.needs use
+  interp-returns-clause-unnamed-2-goal,
+  seg_low-returns-clause-lowest-goal,
+  seg_high-returns-clause-highest-goal,
+  curve_min-loop-j-preserved-goal,
+  curve_max-loop-j-preserved-goal,
+  phi_ge-overflow_mul-result-goal,
+  phi_le-overflow_mul-result-2-goal,
+  verdict-decide-requires-clause-fmax-goal,
+  verdict-decide-requires-clause-rmin-goal,
+  verdict-decide-requires-clause-rmax-goal,
+  verdict-decide-requires-clause-unnamed-20-goal,
+  decide-returns-clause-unnamed-2-goal,
+  decide-returns-clause-unnamed-4-goal,
+  decide-returns-clause-unnamed-5-goal,
+  decide-returns-clause-unnamed-6-goal
+
+pub ruleset default_tactic = (integers, lengths, get_elem?-eq-get_or)
+
+-- A segment's value c0 (b - t) + c1 (t - a), over b - a, rises with t when c0 ≤ c1 and falls when c1 ≤ c0.
+pub seg_inc : (a b c0 c1 s t : ℕ) → a ≤ s → s ≤ t → t ≤ b → c0 ≤ c1 →
+    c0 * (b - s) + c1 * (s - a) ≤ c0 * (b - t) + c1 * (t - a)
+seg_inc a b c0 c1 s t h1 h2 h3 h4 =
+  let e1 : b - s ≡ (b - t) + (t - s) = omega in
+  let e2 : t - a ≡ (s - a) + (t - s) = omega in
+  let m : c0 * (t - s) ≤ c1 * (t - s) = mul-le-mul_right (t - s) h4 in
+  rw (e1, e2) (omega (m, mul-add c0 (b - t) (t - s), mul-add c1 (s - a) (t - s)))
+
+pub seg_dec : (a b c0 c1 s t : ℕ) → a ≤ s → s ≤ t → t ≤ b → c1 ≤ c0 →
+    c0 * (b - t) + c1 * (t - a) ≤ c0 * (b - s) + c1 * (s - a)
+seg_dec a b c0 c1 s t h1 h2 h3 h4 =
+  let e1 : b - s ≡ (b - t) + (t - s) = omega in
+  let e2 : t - a ≡ (s - a) + (t - s) = omega in
+  let m : c1 * (t - s) ≤ c0 * (t - s) = mul-le-mul_right (t - s) h4 in
+  rw (e1, e2) (omega (m, mul-add c0 (b - t) (t - s), mul-add c1 (s - a) (t - s)))
+
+-- The value lies between the two points' mu.
+pub seg_between : (a b c0 c1 t : ℕ) → a ≤ t → t ≤ b →
+    (min c0 c1 * (b - a) ≤ c0 * (b - t) + c1 * (t - a))
+    × (c0 * (b - t) + c1 * (t - a) ≤ max c0 c1 * (b - a))
+seg_between a b c0 c1 t h1 h2 =
+  let e : b - a ≡ (b - t) + (t - a) = omega in
+  rw e grind
+
+-- Rounding the value down.
+pub seg_floor : (a b c0 c1 t : ℕ) → a < b →
+    ((c0 * (b - t) + c1 * (t - a)) / (b - a) * (b - a) ≤ c0 * (b - t) + c1 * (t - a))
+    × (c0 * (b - t) + c1 * (t - a) < ((c0 * (b - t) + c1 * (t - a)) / (b - a) + 1) * (b - a))
+seg_floor a b c0 c1 t h =
+  ( div-mul-le_self (c0 * (b - t) + c1 * (t - a)) (b - a)
+  , omega (lt-div-mul-add {a = c0 * (b - t) + c1 * (t - a)} {b = b - a} (omega h)) )
+
+pub interp-returns-clause-unnamed-2 {𝓁} : interp-returns-clause-unnamed-2-goal {𝓁}
+interp-returns-clause-unnamed-2 known v i is =
+  grind (seg_floor known.element-ts-3.value known.element-ts-4.value known.element-ms.value known.element-ms-2.value known.args.t,
+         seg_between known.element-ts-3.value known.element-ts-4.value known.element-ms.value known.element-ms-2.value known.args.t,
+         known.requires.increasing known.loop-j.j,
+         get_elem?-eq-get_or)
+
+pub seg_low-returns-clause-lowest {𝓁} : seg_low-returns-clause-lowest-goal {𝓁}
+seg_low-returns-clause-lowest known t above below =
+  elim known.if-c0-c1.branch [
+    inl way ↦ grind (seg_inc known.args.a known.args.b known.args.c0 known.args.c1 known.args.lo t)
+  | inr way ↦ grind (seg_dec known.args.a known.args.b known.args.c0 known.args.c1 t known.args.hi)
+  ]
+
+pub seg_high-returns-clause-highest {𝓁} : seg_high-returns-clause-highest-goal {𝓁}
+seg_high-returns-clause-highest known t above below =
+  elim known.if-c1-c0.branch [
+    inl way ↦ grind (seg_dec known.args.a known.args.b known.args.c0 known.args.c1 known.args.lo t)
+  | inr way ↦ grind (seg_inc known.args.a known.args.b known.args.c0 known.args.c1 t known.args.hi)
+  ]
+
+-- c / d ≤ bx / by and bx / by ≤ N / D give c / d ≤ N / D.
+pub frac_trans : (c d bx by D N : ℕ) → 0 < by → c * by ≤ bx * d → bx * D ≤ by * N → c * D ≤ d * N
+frac_trans c d bx by D N p h1 h2 =
+  let s1 : c * by * D ≤ bx * d * D = mul-le-mul_right D h1 in
+  let s2 : d * (bx * D) ≤ d * (by * N) = mul-le-mul_left d h2 in
+  le_of_mul-le-mul_right {m = c * D} {n = d * N} {k = by} (omega (s1, s2)) p
+
+-- N / D ≤ bx / by and bx / by ≤ c / d give N / D ≤ c / d.
+pub frac_trans_hi : (c d bx by D N : ℕ) → 0 < by → bx * d ≤ c * by → by * N ≤ bx * D → d * N ≤ c * D
+frac_trans_hi c d bx by D N p h1 h2 =
+  let s1 : bx * d * D ≤ c * by * D = mul-le-mul_right D h1 in
+  let s2 : d * (by * N) ≤ d * (bx * D) = mul-le-mul_left d h2 in
+  le_of_mul-le-mul_right {m = d * N} {n = c * D} {k = by} (omega (s1, s2)) p
+
+-- phi = kf x w / (kf x w + kr v y) for mu_f = x / y and mu_r = v / w. phi ≥ p / q survives a smaller p, a
+-- smaller rear mu and a larger front mu; phi ≤ p / q survives the opposite moves.
+pub ge_p : (A B p P q : ℕ) → p ≤ P → P * (A + B) ≤ q * A → p * (A + B) ≤ q * A
+ge_p A B p P q h1 h2 = omega (mul-le-mul_right (A + B) h1, h2)
+
+pub le_p : (A B p P q : ℕ) → P ≤ p → q * A ≤ P * (A + B) → q * A ≤ p * (A + B)
+le_p A B p P q h1 h2 = omega (mul-le-mul_right (A + B) h1, h2)
+
+pub ge_v : (kf kr x y v w V W p q : ℕ) → 0 < W → v * W ≤ V * w →
+    p * (kf * x * W + kr * V * y) ≤ q * (kf * x * W) → p * (kf * x * w + kr * v * y) ≤ q * (kf * x * w)
+ge_v kf kr x y v w V W p q pw hv h =
+  let m1 : p * (kf * x * W + kr * V * y) * w ≤ q * (kf * x * W) * w = mul-le-mul_right w h in
+  let m2 : p * kr * y * (v * W) ≤ p * kr * y * (V * w) = mul-le-mul_left (p * kr * y) hv in
+  let s : p * (kf * x * w + kr * v * y) * W ≤ q * (kf * x * w) * W = grind (m1, m2) in
+  le_of_mul-le-mul_right s pw
+
+pub le_v : (kf kr x y v w V W p q : ℕ) → 0 < W → V * w ≤ v * W →
+    q * (kf * x * W) ≤ p * (kf * x * W + kr * V * y) → q * (kf * x * w) ≤ p * (kf * x * w + kr * v * y)
+le_v kf kr x y v w V W p q pw hv h =
+  let m1 : q * (kf * x * W) * w ≤ p * (kf * x * W + kr * V * y) * w = mul-le-mul_right w h in
+  let m2 : p * kr * y * (V * w) ≤ p * kr * y * (v * W) = mul-le-mul_left (p * kr * y) hv in
+  let s : q * (kf * x * w) * W ≤ p * (kf * x * w + kr * v * y) * W = grind (m1, m2) in
+  le_of_mul-le-mul_right s pw
+
+ge_x_d : (kf kr x y v w X Y p d : ℕ) → 0 < Y → X * y ≤ x * Y →
+    p * (kf * X * w + kr * v * Y) ≤ (p + d) * (kf * X * w) → p * (kf * x * w + kr * v * y) ≤ (p + d) * (kf * x * w)
+ge_x_d kf kr x y v w X Y p d py hx h =
+  let h2 : p * (kr * v * Y) ≤ d * (kf * X * w) = grind h in
+  let m1 : p * (kr * v * Y) * y ≤ d * (kf * X * w) * y = mul-le-mul_right y h2 in
+  let m2 : d * kf * w * (X * y) ≤ d * kf * w * (x * Y) = mul-le-mul_left (d * kf * w) hx in
+  let s : p * (kr * v * y) * Y ≤ d * (kf * x * w) * Y = grind (m1, m2) in
+  let s2 : p * (kr * v * y) ≤ d * (kf * x * w) = le_of_mul-le-mul_right s py in
+  grind s2
+
+pub ge_x : (kf kr x y v w X Y p q : ℕ) → 0 < Y → 0 < kf * X * w → X * y ≤ x * Y →
+    p * (kf * X * w + kr * v * Y) ≤ q * (kf * X * w) → p * (kf * x * w + kr * v * y) ≤ q * (kf * x * w)
+ge_x kf kr x y v w X Y p q py pa hx h =
+  let pq : p ≤ q =
+    le_of_mul-le-mul_right {m = p} {n = q} {k = kf * X * w} (omega (h, mul-add p (kf * X * w) (kr * v * Y))) pa in
+  let e : p + (q - p) ≡ q = omega pq in
+  subst (λ z. p * (kf * x * w + kr * v * y) ≤ z * (kf * x * w)) e
+    (ge_x_d kf kr x y v w X Y p (q - p) py hx (subst (λ z. p * (kf * X * w + kr * v * Y) ≤ z * (kf * X * w)) (sym e) h))
+
+le_x_d : (kf kr x y v w X Y p d : ℕ) → 0 < Y → x * Y ≤ X * y →
+    (p + d) * (kf * X * w) ≤ p * (kf * X * w + kr * v * Y) → (p + d) * (kf * x * w) ≤ p * (kf * x * w + kr * v * y)
+le_x_d kf kr x y v w X Y p d py hx h =
+  let h2 : d * (kf * X * w) ≤ p * (kr * v * Y) = grind h in
+  let m1 : d * (kf * X * w) * y ≤ p * (kr * v * Y) * y = mul-le-mul_right y h2 in
+  let m2 : d * kf * w * (x * Y) ≤ d * kf * w * (X * y) = mul-le-mul_left (d * kf * w) hx in
+  let s : d * (kf * x * w) * Y ≤ p * (kr * v * y) * Y = grind (m1, m2) in
+  let s2 : d * (kf * x * w) ≤ p * (kr * v * y) = le_of_mul-le-mul_right s py in
+  grind s2
+
+pub le_x : (kf kr x y v w X Y p q : ℕ) → 0 < Y → x * Y ≤ X * y →
+    q * (kf * X * w) ≤ p * (kf * X * w + kr * v * Y) → q * (kf * x * w) ≤ p * (kf * x * w + kr * v * y)
+le_x kf kr x y v w X Y p q py hx h =
+  let cases : (q ≤ p) ⊎ (p < q) = omega in
+  elim cases [
+    inl qp ↦ grind (mul-le-mul_right (kf * x * w) qp)
+  | inr pq ↦
+      let e : p + (q - p) ≡ q = omega pq in
+      subst (λ z. z * (kf * x * w) ≤ p * (kf * x * w + kr * v * y)) e
+        (le_x_d kf kr x y v w X Y p (q - p) py hx (subst (λ z. z * (kf * X * w) ≤ p * (kf * X * w + kr * v * Y)) (sym e) h))
+  ]
+
+-- A mu x / y within ±u of a segment's value N / D, and that segment's least (greatest) value over the range,
+-- bound x / y from below (above) by the least value minus u (greatest plus u).
+pub band_lo : (D N u x y X0 cy : ℕ) → 0 < D → y * N ≤ x * D + u * y * D → (X0 + u * cy) * D ≤ cy * N →
+    X0 * y ≤ x * cy
+band_lo D N u x y X0 cy pd b m =
+  let s1 : y * ((X0 + u * cy) * D) ≤ y * (cy * N) = mul-le-mul_left y m in
+  let s2 : cy * (y * N) ≤ cy * (x * D + u * y * D) = mul-le-mul_left cy b in
+  let s : X0 * y * D ≤ x * cy * D = grind (s1, s2) in
+  le_of_mul-le-mul_right s pd
+
+pub band_hi : (D N u v w dx dy : ℕ) → 0 < D → v * D ≤ w * N + u * w * D → dy * N ≤ dx * D →
+    v * dy ≤ (dx + u * dy) * w
+band_hi D N u v w dx dy pd b m =
+  let s1 : dy * (v * D) ≤ dy * (w * N + u * w * D) = mul-le-mul_left dy b in
+  let s2 : w * (dy * N) ≤ w * (dx * D) = mul-le-mul_left w m in
+  let s : v * dy * D ≤ (dx + u * dy) * w * D = grind (s1, s2) in
+  le_of_mul-le-mul_right s pd
+
+-- phi at the corner (least front mu X0 / cy, greatest rear mu V1 / dy) is at least P / q, so phi at any point
+-- of the box is at least its own p / Q.
+pub all_ge : (kf kr x y v w X0 cy cx V1 dx dy p P q Q Df Nf Dr Nr uf ur : ℕ)
+  → 0 < kf → 0 < X0 → 0 < cy → 0 < dy → 0 < Df → 0 < Dr
+  → cx ≡ X0 + uf * cy → V1 ≡ dx + ur * dy → q ≡ Q
+  → (0 < y) × (x * Df ≤ y * Nf + uf * y * Df) × (y * Nf ≤ x * Df + uf * y * Df)
+  → (0 < w) × (v * Dr ≤ w * Nr + ur * w * Dr) × (w * Nr ≤ v * Dr + ur * w * Dr)
+  → cx * Df ≤ cy * Nf → dy * Nr ≤ dx * Dr → p ≤ P
+  → P * (kf * X0 * dy + kr * V1 * cy) ≤ q * (kf * X0 * dy)
+  → p * (kf * x * w + kr * v * y) ≤ Q * (kf * x * w)
+all_ge kf kr x y v w X0 cy cx V1 dx dy p P q Q Df Nf Dr Nr uf ur pk px pcy pdy pdf pdr ecx ev eq bf br mf mr pp c =
+  let c1 : P * (kf * X0 * dy + kr * (dx + ur * dy) * cy) ≤ Q * (kf * X0 * dy) =
+    subst (λ z. P * (kf * X0 * dy + kr * (dx + ur * dy) * cy) ≤ z * (kf * X0 * dy)) eq
+      (subst (λ z. P * (kf * X0 * dy + kr * z * cy) ≤ q * (kf * X0 * dy)) ev c) in
+  let mf1 : (X0 + uf * cy) * Df ≤ cy * Nf = subst (λ z. z * Df ≤ cy * Nf) ecx mf in
+  let hv : v * dy ≤ (dx + ur * dy) * w = band_hi Dr Nr ur v w dx dy pdr br.1 mr in
+  let s1 = ge_v kf kr X0 cy v w (dx + ur * dy) dy P Q pdy hv c1 in
+  let hx : X0 * y ≤ x * cy = band_lo Df Nf uf x y X0 cy pdf bf.2 mf1 in
+  let s2 = ge_x kf kr x y v w X0 cy P Q pcy (mul-pos (mul-pos pk px) br.0) hx s1 in
+  ge_p (kf * x * w) (kr * v * y) p P Q pp s2
+
+-- phi at the corner (greatest front mu X1 / fy, least rear mu V0 / ry) is at most P / q, so phi at any point
+-- of the box is at most its own p / Q.
+pub all_le : (kf kr x y v w X1 fx fy V0 rx ry p P q Q Df Nf Dr Nr uf ur : ℕ)
+  → 0 < fy → 0 < ry → 0 < Df → 0 < Dr
+  → X1 ≡ fx + uf * fy → rx ≡ V0 + ur * ry → q ≡ Q
+  → (0 < y) × (x * Df ≤ y * Nf + uf * y * Df) × (y * Nf ≤ x * Df + uf * y * Df)
+  → (0 < w) × (v * Dr ≤ w * Nr + ur * w * Dr) × (w * Nr ≤ v * Dr + ur * w * Dr)
+  → fy * Nf ≤ fx * Df → rx * Dr ≤ ry * Nr → P ≤ p
+  → q * (kf * X1 * ry) ≤ P * (kf * X1 * ry + kr * V0 * fy)
+  → Q * (kf * x * w) ≤ p * (kf * x * w + kr * v * y)
+all_le kf kr x y v w X1 fx fy V0 rx ry p P q Q Df Nf Dr Nr uf ur pfy pry pdf pdr ex er eq bf br mf mr pp c =
+  let c1 : Q * (kf * (fx + uf * fy) * ry) ≤ P * (kf * (fx + uf * fy) * ry + kr * V0 * fy) =
+    subst (λ z. z * (kf * (fx + uf * fy) * ry) ≤ P * (kf * (fx + uf * fy) * ry + kr * V0 * fy)) eq
+      (subst (λ z. q * (kf * z * ry) ≤ P * (kf * z * ry + kr * V0 * fy)) ex c) in
+  let mr1 : (V0 + ur * ry) * Dr ≤ ry * Nr = subst (λ z. z * Dr ≤ ry * Nr) er mr in
+  let hv : V0 * w ≤ v * ry = band_lo Dr Nr ur v w V0 ry pdr br.2 mr1 in
+  let s1 = le_v kf kr (fx + uf * fy) fy v w V0 ry P Q pry hv c1 in
+  let hx : x * fy ≤ (fx + uf * fy) * y = band_hi Df Nf uf x y fx fy pdf bf.1 mf in
+  let s2 = le_x kf kr x y v w (fx + uf * fy) fy P Q pfy hx s1 in
+  le_p (kf * x * w) (kr * v * y) p P Q pp s2
+
+pub den_pos : (ts : List ℕ) (n i : ℕ) → ((k : ℕ) → k + 1 < n → at ts k < at ts (k + 1)) → suc i < n →
+    0 < den ts i
+den_pos ts n i inc h = grind (inc i (omega h))
+
+-- The two corner results, stated over the whole box as verdict's contracts state them.
+pub box_ge : (kf kr : ℕ) (tsf msf : List ℕ) (nf uf : ℕ) (tsr msr : List ℕ)
+    (nr ur wf l a0 a1 h0 h1 tf0 tf1 tr0 tr1 X0 cy cx V1 dx dy P1 q : ℕ)
+  → 0 < kf → 0 < X0 → 0 < cy → 0 < dy
+  → ((k : ℕ) → k + 1 < nf → at tsf k < at tsf (k + 1))
+  → ((k : ℕ) → k + 1 < nr → at tsr k < at tsr (k + 1))
+  → cx ≡ X0 + uf * cy → V1 ≡ dx + ur * dy → q ≡ 1000 * l → P1 ≡ wf * l + h1 * a1
+  → ((i t : ℕ) → on tsf nf i t → tf0 ≤ t → t ≤ tf1 → cx * den tsf i ≤ cy * num tsf msf i t)
+  → ((i t : ℕ) → on tsr nr i t → tr0 ≤ t → t ≤ tr1 → dy * num tsr msr i t ≤ dx * den tsr i)
+  → phi_ge kf kr X0 cy V1 dy P1 q
+  → (tf i x y tr j v w a h : ℕ)
+  → pt tsf msf nf uf tf0 tf1 i tf x y → pt tsr msr nr ur tr0 tr1 j tr v w
+  → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1 → phi_ge kf kr x y v w (psi_num wf l h a) (1000 * l)
+box_ge kf kr tsf msf nf uf tsr msr nr ur wf l a0 a1 h0 h1 tf0 tf1 tr0 tr1 X0 cy cx V1 dx dy P1 q
+    pk px pcy pdy finc rinc ecx ev eq ep fmin rmax c tf i x y tr j v w a h pf pr ha0 ha1 hh0 hh1 =
+  all_ge kf kr x y v w X0 cy cx V1 dx dy (psi_num wf l h a) P1 q (1000 * l)
+    (den tsf i) (num tsf msf i tf) (den tsr j) (num tsr msr j tr) uf ur
+    pk px pcy pdy (den_pos tsf nf i finc pf.0.0) (den_pos tsr nr j rinc pr.0.0) ecx ev eq pf.3 pr.3
+    (fmin i tf pf.0 pf.1 pf.2) (rmax j tr pr.0 pr.1 pr.2)
+    (omega (mul-le-mul {n₁ = h} {m₁ = a} {n₂ = h1} {m₂ = a1} hh1 ha1, ep)) c
+
+pub box_le : (kf kr : ℕ) (tsf msf : List ℕ) (nf uf : ℕ) (tsr msr : List ℕ)
+    (nr ur wf l a0 a1 h0 h1 tf0 tf1 tr0 tr1 X1 fx fy V0 rx ry P0 q : ℕ)
+  → 0 < fy → 0 < ry
+  → ((k : ℕ) → k + 1 < nf → at tsf k < at tsf (k + 1))
+  → ((k : ℕ) → k + 1 < nr → at tsr k < at tsr (k + 1))
+  → X1 ≡ fx + uf * fy → rx ≡ V0 + ur * ry → q ≡ 1000 * l → P0 ≡ wf * l + h0 * a0
+  → ((i t : ℕ) → on tsf nf i t → tf0 ≤ t → t ≤ tf1 → fy * num tsf msf i t ≤ fx * den tsf i)
+  → ((i t : ℕ) → on tsr nr i t → tr0 ≤ t → t ≤ tr1 → rx * den tsr i ≤ ry * num tsr msr i t)
+  → phi_le kf kr X1 fy V0 ry P0 q
+  → (tf i x y tr j v w a h : ℕ)
+  → pt tsf msf nf uf tf0 tf1 i tf x y → pt tsr msr nr ur tr0 tr1 j tr v w
+  → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1 → phi_le kf kr x y v w (psi_num wf l h a) (1000 * l)
+box_le kf kr tsf msf nf uf tsr msr nr ur wf l a0 a1 h0 h1 tf0 tf1 tr0 tr1 X1 fx fy V0 rx ry P0 q
+    pfy pry finc rinc ex er eq ep fmax rmin c tf i x y tr j v w a h pf pr ha0 ha1 hh0 hh1 =
+  all_le kf kr x y v w X1 fx fy V0 rx ry (psi_num wf l h a) P0 q (1000 * l)
+    (den tsf i) (num tsf msf i tf) (den tsr j) (num tsr msr j tr) uf ur
+    pfy pry (den_pos tsf nf i finc pf.0.0) (den_pos tsr nr j rinc pr.0.0) ex er eq pf.3 pr.3
+    (fmax i tf pf.0 pf.1 pf.2) (rmin j tr pr.0 pr.1 pr.2)
+    (omega (mul-le-mul {n₁ = h0} {m₁ = a0} {n₂ = h} {m₂ = a} hh0 ha0, ep)) c
+
+-- A corner's mu, the curve's extreme value minus (plus) the band, lies within the band.
+pub corner_lo : (D N X u c : ℕ) → 0 < c → D ≡ c → N ≡ X + u * c →
+    (0 < c) × (X * D ≤ c * N + u * c * D) × (c * N ≤ X * D + u * c * D)
+corner_lo D N X u c pc eD eN =
+  let e1 : X * D ≡ X * c = ap (λ z. X * z) eD in
+  let e2 : c * N ≡ c * (X + u * c) = ap (λ z. c * z) eN in
+  let e3 : u * c * D ≡ u * c * c = ap (λ z. u * c * z) eD in
+  (pc, grind (e1, e2, e3), grind (e1, e2, e3))
+
+pub corner_hi : (D N X u c : ℕ) → 0 < c → D ≡ c → X ≡ N + u * c →
+    (0 < c) × (X * D ≤ c * N + u * c * D) × (c * N ≤ X * D + u * c * D)
+corner_hi D N X u c pc eD eX =
+  let e1 : X * D ≡ (N + u * c) * c = ap (λ z. X * z) eD ∙ ap (λ z. z * c) eX in
+  let e2 : c * N ≡ c * N = ap (λ z. c * z) (λ _. N) in
+  let e3 : u * c * D ≡ u * c * c = ap (λ z. u * c * z) eD in
+  (pc, grind (e1, e3), grind (e1, e3))
+
+pub pt_eq : (ts ms : List ℕ) (n u t0 t1 i t x y i' t' x' y' : ℕ) → i ≡ i' → t ≡ t' → x ≡ x' → y ≡ y' →
+    pt ts ms n u t0 t1 i t x y → pt ts ms n u t0 t1 i' t' x' y'
+pt_eq ts ms n u t0 t1 i t x y i' t' x' y' ei et ex ey h =
+  subst (λ z. pt ts ms n u t0 t1 i' t' x' z) ey
+    (subst (λ z. pt ts ms n u t0 t1 i' t' z y) ex
+      (subst (λ z. pt ts ms n u t0 t1 i' z x y) et
+        (subst (λ z. pt ts ms n u t0 t1 z t x y) ei h)))
+
+-- Not phi >= P / q in the code's terms is phi < p / Q in the contract's.
+pub lt_of_not_ge : (A B p P q Q : ℕ) → P ≡ p → q ≡ Q → (P * (A + B) ≤ q * A → ⊥) → Q * A < p * (A + B)
+lt_of_not_ge A B p P q Q ep eq n =
+  let n2 : p * (A + B) ≤ Q * A → ⊥ =
+    λ g. n (subst (λ z. z * (A + B) ≤ q * A) (sym ep) (subst (λ z. p * (A + B) ≤ z * A) (sym eq) g)) in
+  omega n2
+
+pub gt_of_not_le : (A B p P q Q : ℕ) → P ≡ p → q ≡ Q → (q * A ≤ P * (A + B) → ⊥) → p * (A + B) < Q * A
+gt_of_not_le A B p P q Q ep eq n =
+  let n2 : Q * A ≤ p * (A + B) → ⊥ =
+    λ g. n (subst (λ z. z * A ≤ P * (A + B)) (sym eq) (subst (λ z. Q * A ≤ z * (A + B)) (sym ep) g)) in
+  omega n2
+
+-- A segment's value at an integer point of it is at most 1000 * 4000 and more than u times its length.
+pub ext_bounds : (a b c0 c1 t u : ℕ) → a < b → a ≤ t → t ≤ b → b ≤ 4000 → c0 ≤ 1000 → c1 ≤ 1000 → u < c0 → u < c1 →
+    (0 < b - a) × (c0 * (b - t) + c1 * (t - a) ≤ 4000000) × (b - a ≤ 4000)
+    × (u * (b - a) < c0 * (b - t) + c1 * (t - a))
+ext_bounds a b c0 c1 t u h1 h2 h3 h4 h5 h6 h7 h8 =
+  let sb = seg_between a b c0 c1 t h2 h3 in
+  let mx : max c0 c1 ≤ 1000 = grind (h5, h6) in
+  let mn : u + 1 ≤ min c0 c1 = grind (h7, h8) in
+  let m1 : max c0 c1 * (b - a) ≤ 1000 * 4000 =
+    mul-le-mul {n₁ = max c0 c1} {m₁ = b - a} {n₂ = 1000} {m₂ = 4000} mx (omega h4) in
+  let m2 : (u + 1) * (b - a) ≤ min c0 c1 * (b - a) = mul-le-mul_right (b - a) mn in
+  (omega h1, omega (sb.1, m1), omega h4, grind (sb.0, m2, h1))
+
+pub ext_ok : (ts ms : List ℕ) (n u x y tb ib : ℕ)
+  → ((i : ℕ) → i + 1 < n → at ts i < at ts (i + 1))
+  → ((i : ℕ) → i < n → at ts i ≤ 4000)
+  → ((i : ℕ) → i < n → at ms i ≤ 1000)
+  → ((i : ℕ) → i < n → u < at ms i)
+  → on ts n ib tb → x ≡ num ts ms ib tb → y ≡ den ts ib
+  → (0 < y) × (x ≤ 4000000) × (y ≤ 4000) × (u * y < x)
+ext_ok ts ms n u x y tb ib inc hot grip above o ex ey =
+  let b = ext_bounds (at ts ib) (at ts (suc ib)) (at ms ib) (at ms (suc ib)) tb u
+      (grind (inc ib (omega o.0))) o.1 o.2 (hot (suc ib) o.0) (grip ib (omega o.0)) (grip (suc ib) o.0)
+      (above ib (omega o.0)) (above (suc ib) o.0) in
+  grind (b, ex, ey)
+
+-- phi <= p / Q in the contract's terms is phi <= P / q in the code's.
+pub le_conv : (A B p P q Q : ℕ) → P ≡ p → q ≡ Q → Q * A ≤ p * (A + B) → q * A ≤ P * (A + B)
+le_conv A B p P q Q ep eq g =
+  subst (λ z. z * A ≤ P * (A + B)) (sym eq) (subst (λ z. Q * A ≤ z * (A + B)) (sym ep) g)
+
+pub prod3_le : (a b c A B C : ℕ) → a ≤ A → b ≤ B → c ≤ C → a * b * c ≤ A * B * C
+prod3_le a b c A B C h1 h2 h3 =
+  mul-le-mul {n₁ = a * b} {m₁ = c} {n₂ = A * B} {m₂ = C} (mul-le-mul {n₁ = a} {m₁ = b} {n₂ = A} {m₂ = B} h1 h2) h3
+
+pub curve_min-loop-j-preserved {𝓁} : curve_min-loop-j-preserved-goal {𝓁}
+curve_min-loop-j-preserved known =
+  let inv = known.loop-j.invariant in
+  let inc = known.requires.increasing known.loop-j.j known.loop-j-test.is in
+  let ea : at known.args.ts.now known.loop-j.j ≡ known.element-ts-3.value = grind (get_elem?-eq-get_or) in
+  let eb : at known.args.ts.now (suc known.loop-j.j) ≡ known.element-ts-4.value = grind (get_elem?-eq-get_or) in
+  let e0 : at known.args.ts.now 0 ≡ known.element-ts.value = grind (get_elem?-eq-get_or) in
+  let lo-ge : (known.element-ts-3.value ≤ known.if-a-t0.lo) × (known.args.t0 ≤ known.if-a-t0.lo)
+      × ((known.if-a-t0.lo ≡ known.args.t0) ⊎ (known.if-a-t0.lo ≡ known.element-ts-3.value)) =
+    elim known.if-a-t0.branch [ inl w ↦ grind | inr w ↦ grind ] in
+  let hi-le : (known.if-b-t1.hi ≤ known.element-ts-4.value) × (known.if-b-t1.hi ≤ known.args.t1)
+      × ((known.if-b-t1.hi ≡ known.element-ts-4.value) ⊎ (known.if-b-t1.hi ≡ known.args.t1)) =
+    elim known.if-b-t1.branch [ inl w ↦ grind | inr w ↦ grind ] in
+  elim known.if-lo-hi.branch [
+    inl way ↦
+      let emj : at known.args.ms.now known.loop-j.j ≡ way.element-ms.value = grind (get_elem?-eq-get_or) in
+      let emk : at known.args.ms.now (suc known.loop-j.j) ≡ way.element-ms-2.value = grind (get_elem?-eq-get_or) in
+      let dd : (0 < way.d.result) × (way.d.result ≡ den known.args.ts.now known.loop-j.j) =
+        grind (way.d.is, inc, ea, eb) in
+      let nj : (t : ℕ) → num known.args.ts.now known.args.ms.now known.loop-j.j t
+          ≡ way.element-ms.value * (known.element-ts-4.value - t) + way.element-ms-2.value * (t - known.element-ts-3.value) =
+        λ t. grind (ea, eb, emj, emk) in
+      let sl = way.seg_low-c.ensures in
+      elim way.after-if-not-found.branch [
+        inl upd ↦
+          ( omega (known.j.is, known.loop-j-test.is)
+          , λ f. grind (f, way.found-is, upd.found-is)
+          , λ f.
+              ( omega (known.j.is)
+              , ( grind (sl.ends, lo-ge, hi-le, ea, eb, way.bi-is, upd.bi-is, way.bt-is, upd.bt-is, known.loop-j-test.is)
+                , grind (sl.ends, lo-ge, hi-le, way.bt-is, upd.bt-is)
+                , grind (sl.ends, lo-ge, hi-le, way.bt-is, upd.bt-is)
+                , grind (dd, way.by-is, upd.by-is)
+                , grind (sl.value, nj way.seg_low-c.result.at, way.bx-is, upd.bx-is, way.bi-is, upd.bi-is, way.bt-is, upd.bt-is)
+                , grind (dd, way.by-is, upd.by-is, way.bi-is, upd.bi-is)
+                , grind (sl.ends, lo-ge, hi-le, ea, eb, way.bt-is, upd.bt-is, way.bi-is, upd.bi-is)
+                , λ i t li o g1 g2.
+                    let cs : (i < known.loop-j.j) ⊎ (i ≡ known.loop-j.j) = omega (li, known.j.is) in
+                    elim cs [
+                      inl lt ↦ elim upd.after-if-not-found-then-lo-hi.branch [
+                          inl nf ↦ grind ((inv.1 nf.if-not-found.is).1 i t lt o, g1)
+                        | inr better ↦
+                            let ob = (inv.2 better.if-not-found.is).1 in
+                            grind (frac_trans way.seg_low-c.result.num way.d.result known.loop-j.bx known.loop-j.by
+                                     (den known.args.ts.now i) (num known.args.ts.now known.args.ms.now i t)
+                                     ob.3 (omega better.if-c-bx.is) (ob.7 i t lt o g1 g2),
+                                   way.bx-is, upd.bx-is, way.by-is, upd.by-is)
+                        ]
+                    | inr eq ↦
+                        let lw = sl.lowest t (grind (o, eq, ea, lo-ge, g1)) (grind (o, eq, eb, hi-le, g2)) in
+                        let m = mul-le-mul_right way.d.result lw in
+                        grind (m, nj t, eq, dd, way.bx-is, upd.bx-is, way.by-is, upd.by-is) ] ) ) )
+      | inr keep ↦
+          let ob = (inv.2 keep.if-not-found.is).1 in
+          ( omega (known.j.is, known.loop-j-test.is)
+          , λ f. grind (f, way.found-is, keep.found-is, keep.if-not-found.is)
+          , λ f.
+              ( omega (known.j.is)
+              , ( grind (ob.0, way.bi-is, keep.bi-is, way.bt-is, keep.bt-is)
+                , grind (ob.1, way.bt-is, keep.bt-is)
+                , grind (ob.2, way.bt-is, keep.bt-is)
+                , grind (ob.3, way.by-is, keep.by-is)
+                , grind (ob.4, way.bx-is, keep.bx-is, way.bi-is, keep.bi-is, way.bt-is, keep.bt-is)
+                , grind (ob.5, way.by-is, keep.by-is, way.bi-is, keep.bi-is)
+                , grind (ob.6, way.bt-is, keep.bt-is, way.bi-is, keep.bi-is)
+                , λ i t li o g1 g2.
+                    let cs : (i < known.loop-j.j) ⊎ (i ≡ known.loop-j.j) = omega (li, known.j.is) in
+                    elim cs [
+                      inl lt ↦ grind (ob.7 i t lt o g1 g2, way.bx-is, keep.bx-is, way.by-is, keep.by-is)
+                    | inr eq ↦
+                        let lw = sl.lowest t (grind (o, eq, ea, lo-ge, g1)) (grind (o, eq, eb, hi-le, g2)) in
+                        let m = mul-le-mul_left known.loop-j.by lw in
+                        grind (m, keep.if-c-bx.is, nj t, eq, dd, way.bx-is, keep.bx-is, way.by-is, keep.by-is) ] ) ) )
+      ]
+  | inr way ↦
+      ( omega (known.j.is, known.loop-j-test.is)
+      , λ f.
+          let old = inv.1 (grind (way.found-is, f)) in
+          let bt0 : known.element-ts-4.value < known.args.t0 =
+            grind (old.0, lo-ge, hi-le, way.if-lo-hi.is, ea, e0) in
+          ( inr (grind (bt0, eb, known.j.is))
+          , λ i t li o.
+              let cs : (i < known.loop-j.j) ⊎ (i ≡ known.loop-j.j) = omega (li, known.j.is) in
+              elim cs [ inl lt ↦ old.1 i t lt o
+                      | inr eq ↦ grind (o, eq, eb, bt0) ] )
+      , λ f.
+          let old = inv.2 (grind (way.found-is, f)) in
+          let ob = old.1 in
+          ( omega (known.j.is)
+          , ( grind (ob.0, way.bi-is, way.bt-is)
+            , grind (ob.1, way.bt-is)
+            , grind (ob.2, way.bt-is)
+            , grind (ob.3, way.by-is)
+            , grind (ob.4, way.bx-is, way.bi-is, way.bt-is)
+            , grind (ob.5, way.by-is, way.bi-is)
+            , grind (ob.6, way.bt-is, way.bi-is)
+            , λ i t li o g1 g2.
+                let cs : (i < known.loop-j.j) ⊎ (i ≡ known.loop-j.j) = omega (li, known.j.is) in
+                elim cs [ inl lt ↦ grind (ob.7 i t lt o g1 g2, way.bx-is, way.by-is)
+                        | inr eq ↦ grind (o, eq, ea, eb, lo-ge, hi-le, way.if-lo-hi.is, g1, g2) ] ) )
+      )
+  ]
+
+pub curve_max-loop-j-preserved {𝓁} : curve_max-loop-j-preserved-goal {𝓁}
+curve_max-loop-j-preserved known =
+  let inv = known.loop-j.invariant in
+  let inc = known.requires.increasing known.loop-j.j known.loop-j-test.is in
+  let ea : at known.args.ts.now known.loop-j.j ≡ known.element-ts-3.value = grind (get_elem?-eq-get_or) in
+  let eb : at known.args.ts.now (suc known.loop-j.j) ≡ known.element-ts-4.value = grind (get_elem?-eq-get_or) in
+  let e0 : at known.args.ts.now 0 ≡ known.element-ts.value = grind (get_elem?-eq-get_or) in
+  let lo-ge : (known.element-ts-3.value ≤ known.if-a-t0.lo) × (known.args.t0 ≤ known.if-a-t0.lo)
+      × ((known.if-a-t0.lo ≡ known.args.t0) ⊎ (known.if-a-t0.lo ≡ known.element-ts-3.value)) =
+    elim known.if-a-t0.branch [ inl w ↦ grind | inr w ↦ grind ] in
+  let hi-le : (known.if-b-t1.hi ≤ known.element-ts-4.value) × (known.if-b-t1.hi ≤ known.args.t1)
+      × ((known.if-b-t1.hi ≡ known.element-ts-4.value) ⊎ (known.if-b-t1.hi ≡ known.args.t1)) =
+    elim known.if-b-t1.branch [ inl w ↦ grind | inr w ↦ grind ] in
+  elim known.if-lo-hi.branch [
+    inl way ↦
+      let emj : at known.args.ms.now known.loop-j.j ≡ way.element-ms.value = grind (get_elem?-eq-get_or) in
+      let emk : at known.args.ms.now (suc known.loop-j.j) ≡ way.element-ms-2.value = grind (get_elem?-eq-get_or) in
+      let dd : (0 < way.d.result) × (way.d.result ≡ den known.args.ts.now known.loop-j.j) =
+        grind (way.d.is, inc, ea, eb) in
+      let nj : (t : ℕ) → num known.args.ts.now known.args.ms.now known.loop-j.j t
+          ≡ way.element-ms.value * (known.element-ts-4.value - t) + way.element-ms-2.value * (t - known.element-ts-3.value) =
+        λ t. grind (ea, eb, emj, emk) in
+      let sl = way.seg_high-c.ensures in
+      elim way.after-if-not-found.branch [
+        inl upd ↦
+          ( omega (known.j.is, known.loop-j-test.is)
+          , λ f. grind (f, way.found-is, upd.found-is)
+          , λ f.
+              ( omega (known.j.is)
+              , ( grind (sl.ends, lo-ge, hi-le, ea, eb, way.bi-is, upd.bi-is, way.bt-is, upd.bt-is, known.loop-j-test.is)
+                , grind (sl.ends, lo-ge, hi-le, way.bt-is, upd.bt-is)
+                , grind (sl.ends, lo-ge, hi-le, way.bt-is, upd.bt-is)
+                , grind (dd, way.by-is, upd.by-is)
+                , grind (sl.value, nj way.seg_high-c.result.at, way.bx-is, upd.bx-is, way.bi-is, upd.bi-is, way.bt-is, upd.bt-is)
+                , grind (dd, way.by-is, upd.by-is, way.bi-is, upd.bi-is)
+                , grind (sl.ends, lo-ge, hi-le, ea, eb, way.bt-is, upd.bt-is, way.bi-is, upd.bi-is)
+                , λ i t li o g1 g2.
+                    let cs : (i < known.loop-j.j) ⊎ (i ≡ known.loop-j.j) = omega (li, known.j.is) in
+                    elim cs [
+                      inl lt ↦ elim upd.after-if-not-found-then-lo-hi.branch [
+                          inl nf ↦ grind ((inv.1 nf.if-not-found.is).1 i t lt o, g1)
+                        | inr better ↦
+                            let ob = (inv.2 better.if-not-found.is).1 in
+                            grind (frac_trans_hi way.seg_high-c.result.num way.d.result known.loop-j.bx known.loop-j.by
+                                     (den known.args.ts.now i) (num known.args.ts.now known.args.ms.now i t)
+                                     ob.3 (omega better.if-bx-c.is) (ob.7 i t lt o g1 g2),
+                                   way.bx-is, upd.bx-is, way.by-is, upd.by-is)
+                        ]
+                    | inr eq ↦
+                        let lw = sl.highest t (grind (o, eq, ea, lo-ge, g1)) (grind (o, eq, eb, hi-le, g2)) in
+                        let m = mul-le-mul_left way.d.result lw in
+                        grind (m, nj t, eq, dd, way.bx-is, upd.bx-is, way.by-is, upd.by-is) ] ) ) )
+      | inr keep ↦
+          let ob = (inv.2 keep.if-not-found.is).1 in
+          ( omega (known.j.is, known.loop-j-test.is)
+          , λ f. grind (f, way.found-is, keep.found-is, keep.if-not-found.is)
+          , λ f.
+              ( omega (known.j.is)
+              , ( grind (ob.0, way.bi-is, keep.bi-is, way.bt-is, keep.bt-is)
+                , grind (ob.1, way.bt-is, keep.bt-is)
+                , grind (ob.2, way.bt-is, keep.bt-is)
+                , grind (ob.3, way.by-is, keep.by-is)
+                , grind (ob.4, way.bx-is, keep.bx-is, way.bi-is, keep.bi-is, way.bt-is, keep.bt-is)
+                , grind (ob.5, way.by-is, keep.by-is, way.bi-is, keep.bi-is)
+                , grind (ob.6, way.bt-is, keep.bt-is, way.bi-is, keep.bi-is)
+                , λ i t li o g1 g2.
+                    let cs : (i < known.loop-j.j) ⊎ (i ≡ known.loop-j.j) = omega (li, known.j.is) in
+                    elim cs [
+                      inl lt ↦ grind (ob.7 i t lt o g1 g2, way.bx-is, keep.bx-is, way.by-is, keep.by-is)
+                    | inr eq ↦
+                        let lw = sl.highest t (grind (o, eq, ea, lo-ge, g1)) (grind (o, eq, eb, hi-le, g2)) in
+                        let m = mul-le-mul_left known.loop-j.by lw in
+                        grind (m, keep.if-bx-c.is, nj t, eq, dd, way.bx-is, keep.bx-is, way.by-is, keep.by-is) ] ) ) )
+      ]
+  | inr way ↦
+      ( omega (known.j.is, known.loop-j-test.is)
+      , λ f.
+          let old = inv.1 (grind (way.found-is, f)) in
+          let bt0 : known.element-ts-4.value < known.args.t0 =
+            grind (old.0, lo-ge, hi-le, way.if-lo-hi.is, ea, e0) in
+          ( inr (grind (bt0, eb, known.j.is))
+          , λ i t li o.
+              let cs : (i < known.loop-j.j) ⊎ (i ≡ known.loop-j.j) = omega (li, known.j.is) in
+              elim cs [ inl lt ↦ old.1 i t lt o
+                      | inr eq ↦ grind (o, eq, eb, bt0) ] )
+      , λ f.
+          let old = inv.2 (grind (way.found-is, f)) in
+          let ob = old.1 in
+          ( omega (known.j.is)
+          , ( grind (ob.0, way.bi-is, way.bt-is)
+            , grind (ob.1, way.bt-is)
+            , grind (ob.2, way.bt-is)
+            , grind (ob.3, way.by-is)
+            , grind (ob.4, way.bx-is, way.bi-is, way.bt-is)
+            , grind (ob.5, way.by-is, way.bi-is)
+            , grind (ob.6, way.bt-is, way.bi-is)
+            , λ i t li o g1 g2.
+                let cs : (i < known.loop-j.j) ⊎ (i ≡ known.loop-j.j) = omega (li, known.j.is) in
+                elim cs [ inl lt ↦ grind (ob.7 i t lt o g1 g2, way.bx-is, way.by-is)
+                        | inr eq ↦ grind (o, eq, ea, eb, lo-ge, hi-le, way.if-lo-hi.is, g1, g2) ] ) )
+      )
+  ]
+
+pub phi_ge-overflow_mul-result {𝓁} : phi_ge-overflow_mul-result-goal {𝓁}
+phi_ge-overflow_mul-result known =
+  let rq = known.requires in
+  let f1 = prod3_le known.args.kf known.args.x known.args.w 4294967296 8000000 4000 (omega rq) (omega rq) (omega rq) in
+  let f2 = prod3_le known.args.kr known.args.v known.args.y 4294967296 8000000 4000 (omega rq) (omega rq) (omega rq) in
+  let sm : known.f.result + known.r.result ≤ 274877906944000000000 = omega (f1, f2, known.f.is, known.r.is) in
+  let m = mul-le-mul {n₁ = known.args.p} {m₁ = known.f.result + known.r.result} {n₂ = 60000000} {m₂ = 274877906944000000000} (omega rq) sm in
+  omega m
+
+pub phi_le-overflow_mul-result-2 {𝓁} : phi_le-overflow_mul-result-2-goal {𝓁}
+phi_le-overflow_mul-result-2 known =
+  let rq = known.requires in
+  let f1 = prod3_le known.args.kf known.args.x known.args.w 4294967296 8000000 4000 (omega rq) (omega rq) (omega rq) in
+  let f2 = prod3_le known.args.kr known.args.v known.args.y 4294967296 8000000 4000 (omega rq) (omega rq) (omega rq) in
+  let sm : known.f.result + known.r.result ≤ 274877906944000000000 = omega (f1, f2, known.f.is, known.r.is) in
+  let m = mul-le-mul {n₁ = known.args.p} {m₁ = known.f.result + known.r.result} {n₂ = 60000000} {m₂ = 274877906944000000000} (omega rq) sm in
+  omega m
+
+pub verdict-decide-requires-clause-fmax {𝓁} : verdict-decide-requires-clause-fmax-goal {𝓁}
+verdict-decide-requires-clause-fmax known =
+  let e = known.curve_max.ensures.unnamed-2 known.in-Frac-curve_max.field-0 known.in-Frac-curve_max.field-1 known.in-Frac-curve_max.field-2 known.in-Frac-curve_max.field-3 known.in-Frac-curve_max.is in
+  let k = ext_ok known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.in-Frac-curve_max.field-0 known.in-Frac-curve_max.field-1 known.in-Frac-curve_max.field-2 known.in-Frac-curve_max.field-3
+      known.requires.f_increasing known.requires.f_hot known.requires.f_grip known.requires.f_above e.0 e.3 e.4 in
+  (e.0, e.1, e.2, k.0, e.4, e.3, k.1, k.2)
+
+pub verdict-decide-requires-clause-rmin {𝓁} : verdict-decide-requires-clause-rmin-goal {𝓁}
+verdict-decide-requires-clause-rmin known =
+  let e = known.curve_min-in-Frac.ensures.unnamed-2 known.in-Frac-curve_min.field-0 known.in-Frac-curve_min.field-1 known.in-Frac-curve_min.field-2 known.in-Frac-curve_min.field-3 known.in-Frac-curve_min.is in
+  let k = ext_ok known.args.tsr.now known.args.msr.now known.args.nr known.args.ur known.in-Frac-curve_min.field-0 known.in-Frac-curve_min.field-1 known.in-Frac-curve_min.field-2 known.in-Frac-curve_min.field-3
+      known.requires.r_increasing known.requires.r_hot known.requires.r_grip known.requires.r_above e.0 e.3 e.4 in
+  (e.0, e.1, e.2, k.0, e.4, e.3, k.1, k.2)
+
+pub verdict-decide-requires-clause-rmax {𝓁} : verdict-decide-requires-clause-rmax-goal {𝓁}
+verdict-decide-requires-clause-rmax known =
+  let e = known.curve_max-in-Frac.ensures.unnamed-2 known.in-Frac-curve_max-2.field-0 known.in-Frac-curve_max-2.field-1 known.in-Frac-curve_max-2.field-2 known.in-Frac-curve_max-2.field-3 known.in-Frac-curve_max-2.is in
+  let k = ext_ok known.args.tsr.now known.args.msr.now known.args.nr known.args.ur known.in-Frac-curve_max-2.field-0 known.in-Frac-curve_max-2.field-1 known.in-Frac-curve_max-2.field-2 known.in-Frac-curve_max-2.field-3
+      known.requires.r_increasing known.requires.r_hot known.requires.r_grip known.requires.r_above e.0 e.3 e.4 in
+  (e.0, e.1, e.2, k.0, e.4, e.3, k.1, k.2)
+
+pub verdict-decide-requires-clause-unnamed-20 {𝓁} : verdict-decide-requires-clause-unnamed-20-goal {𝓁}
+verdict-decide-requires-clause-unnamed-20 known =
+  let ek1 = known.curve_min.ensures.unnamed-2 known.in-Frac.field-0 known.in-Frac.field-1 known.in-Frac.field-2 known.in-Frac.field-3 known.in-Frac.is in
+  let k1 = ext_ok known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.in-Frac.field-0 known.in-Frac.field-1 known.in-Frac.field-2 known.in-Frac.field-3
+      known.requires.f_increasing known.requires.f_hot known.requires.f_grip known.requires.f_above ek1.0 ek1.3 ek1.4 in
+  let ek2 = known.curve_max.ensures.unnamed-2 known.in-Frac-curve_max.field-0 known.in-Frac-curve_max.field-1 known.in-Frac-curve_max.field-2 known.in-Frac-curve_max.field-3 known.in-Frac-curve_max.is in
+  let k2 = ext_ok known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.in-Frac-curve_max.field-0 known.in-Frac-curve_max.field-1 known.in-Frac-curve_max.field-2 known.in-Frac-curve_max.field-3
+      known.requires.f_increasing known.requires.f_hot known.requires.f_grip known.requires.f_above ek2.0 ek2.3 ek2.4 in
+  let ek3 = known.curve_min-in-Frac.ensures.unnamed-2 known.in-Frac-curve_min.field-0 known.in-Frac-curve_min.field-1 known.in-Frac-curve_min.field-2 known.in-Frac-curve_min.field-3 known.in-Frac-curve_min.is in
+  let k3 = ext_ok known.args.tsr.now known.args.msr.now known.args.nr known.args.ur known.in-Frac-curve_min.field-0 known.in-Frac-curve_min.field-1 known.in-Frac-curve_min.field-2 known.in-Frac-curve_min.field-3
+      known.requires.r_increasing known.requires.r_hot known.requires.r_grip known.requires.r_above ek3.0 ek3.3 ek3.4 in
+  let ek4 = known.curve_max-in-Frac.ensures.unnamed-2 known.in-Frac-curve_max-2.field-0 known.in-Frac-curve_max-2.field-1 known.in-Frac-curve_max-2.field-2 known.in-Frac-curve_max-2.field-3 known.in-Frac-curve_max-2.is in
+  let k4 = ext_ok known.args.tsr.now known.args.msr.now known.args.nr known.args.ur known.in-Frac-curve_max-2.field-0 known.in-Frac-curve_max-2.field-1 known.in-Frac-curve_max-2.field-2 known.in-Frac-curve_max-2.field-3
+      known.requires.r_increasing known.requires.r_hot known.requires.r_grip known.requires.r_above ek4.0 ek4.3 ek4.4 in
+  (k1.3, k2.3, k3.3, k4.3)
+
+pub decide-returns-clause-unnamed-2 {𝓁} : decide-returns-clause-unnamed-2-goal {𝓁}
+decide-returns-clause-unnamed-2 known k =
+  let fm = known.requires.fmin in
+  let fM = known.requires.fmax in
+  let rm = known.requires.rmin in
+  let rM = known.requires.rmax in
+  let pos = known.requires.unnamed-20 in
+  let ecx : known.args.cx ≡ known.x0.result + known.args.uf * known.args.cy = omega (known.x0.is, pos.0) in
+  let erx : known.args.rx ≡ known.v0.result + known.args.ur * known.args.ry = omega (known.v0.is, pos.2) in
+  elim known.if-phi_ge.branch [
+    inl way ↦ (box_ge known.args.kf known.args.kr known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.args.tsr.now known.args.msr.now known.args.nr known.args.ur
+          known.args.wf known.args.l known.args.a0 known.args.a1 known.args.h0 known.args.h1 known.args.tf0 known.args.tf1 known.args.tr0 known.args.tr1
+          known.x0.result known.args.cy known.args.cx known.v1.result known.args.dx known.args.dy known.p1.result known.q.result
+          (omega known.requires.unnamed-1) (omega (known.x0.is, pos.0)) fm.3 rM.3
+          known.requires.f_increasing known.requires.r_increasing ecx known.v1.is known.q.is known.p1.is
+          known.requires.fmin_all known.requires.rmax_all ((known.phi_ge.ensures.value).0 way.if-phi_ge.is))
+  | inr way ↦ elim way.if-phi_le.branch [
+        inl w2 ↦ absurd (omega (k, ap (λ r. r.kind) (way.value-is ∙ w2.value-is)))
+      | inr w2 ↦ absurd (omega (k, ap (λ r. r.kind) (way.value-is ∙ w2.value-is)))
+      ]
+  ]
+
+pub decide-returns-clause-unnamed-4 {𝓁} : decide-returns-clause-unnamed-4-goal {𝓁}
+decide-returns-clause-unnamed-4 known k =
+  let fm = known.requires.fmin in
+  let fM = known.requires.fmax in
+  let rm = known.requires.rmin in
+  let rM = known.requires.rmax in
+  let pos = known.requires.unnamed-20 in
+  let ecx : known.args.cx ≡ known.x0.result + known.args.uf * known.args.cy = omega (known.x0.is, pos.0) in
+  let erx : known.args.rx ≡ known.v0.result + known.args.ur * known.args.ry = omega (known.v0.is, pos.2) in
+  elim known.if-phi_ge.branch [
+    inl way ↦ absurd (omega (k, ap (λ r. r.kind) (way.value-is)))
+  | inr way ↦ elim way.if-phi_le.branch [
+        inl w2 ↦
+          let rw1 : pt known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.args.tf0 known.args.tf1 known.args.ci known.args.ct known.x0.result known.args.cy =
+    (fm.0, fm.1, fm.2, corner_lo (den known.args.tsf.now known.args.ci) (num known.args.tsf.now known.args.msf.now known.args.ci known.args.ct) known.x0.result known.args.uf known.args.cy
+        fm.3 (sym fm.4) (omega (fm.5, known.x0.is, pos.0))) in
+          let rw2 : pt known.args.tsr.now known.args.msr.now known.args.nr known.args.ur known.args.tr0 known.args.tr1 known.args.di known.args.dt known.v1.result known.args.dy =
+    (rM.0, rM.1, rM.2, corner_hi (den known.args.tsr.now known.args.di) (num known.args.tsr.now known.args.msr.now known.args.di known.args.dt) known.v1.result known.args.ur known.args.dy
+        rM.3 (sym rM.4) (omega (known.v1.is, rM.5))) in
+          let nge : phi_ge known.args.kf known.args.kr known.x0.result known.args.cy known.v1.result known.args.dy known.p1.result known.q.result → ⊥ =
+    λ g. grind ((known.phi_ge.ensures.value).1 g, way.if-phi_ge.is) in
+          let rw3 : phi_lt known.args.kf known.args.kr known.x0.result known.args.cy known.v1.result known.args.dy (psi_num known.args.wf known.args.l known.args.h1 known.args.a1) (1000 * known.args.l) =
+    lt_of_not_ge (known.args.kf * known.x0.result * known.args.dy) (known.args.kr * known.v1.result * known.args.cy) (psi_num known.args.wf known.args.l known.args.h1 known.args.a1)
+      known.p1.result known.q.result (1000 * known.args.l) known.p1.is known.q.is nge in
+          rw (way.value-is ∙ w2.value-is) ((box_le known.args.kf known.args.kr known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.args.tsr.now known.args.msr.now known.args.nr known.args.ur
+          known.args.wf known.args.l known.args.a0 known.args.a1 known.args.h0 known.args.h1 known.args.tf0 known.args.tf1 known.args.tr0 known.args.tr1
+          known.x1.result known.args.fx known.args.fy known.v0.result known.args.rx known.args.ry known.p0.result known.q.result
+          fM.3 rm.3 known.requires.f_increasing known.requires.r_increasing known.x1.is erx known.q.is known.p0.is
+          known.requires.fmax_all known.requires.rmin_all ((way.phi_le.ensures.value).0 w2.if-phi_le.is)), rw1, rw2, omega known.requires.unnamed-3, omega known.requires.unnamed-3, omega known.requires.unnamed-3, omega known.requires.unnamed-3, rw3)
+      | inr w2 ↦ absurd (omega (k, ap (λ r. r.kind) (way.value-is ∙ w2.value-is)))
+      ]
+  ]
+
+pub decide-returns-clause-unnamed-5 {𝓁} : decide-returns-clause-unnamed-5-goal {𝓁}
+decide-returns-clause-unnamed-5 known hle tf i x y tr j v w a h pf pr ha0 ha1 hh0 hh1 hlt =
+  let fm = known.requires.fmin in
+  let fM = known.requires.fmax in
+  let rm = known.requires.rmin in
+  let rM = known.requires.rmax in
+  let pos = known.requires.unnamed-20 in
+  let ecx : known.args.cx ≡ known.x0.result + known.args.uf * known.args.cy = omega (known.x0.is, pos.0) in
+  let erx : known.args.rx ≡ known.v0.result + known.args.ur * known.args.ry = omega (known.v0.is, pos.2) in
+  elim known.if-phi_ge.branch [
+    inl way ↦ absurd (omega ((box_ge known.args.kf known.args.kr known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.args.tsr.now known.args.msr.now known.args.nr known.args.ur
+          known.args.wf known.args.l known.args.a0 known.args.a1 known.args.h0 known.args.h1 known.args.tf0 known.args.tf1 known.args.tr0 known.args.tr1
+          known.x0.result known.args.cy known.args.cx known.v1.result known.args.dx known.args.dy known.p1.result known.q.result
+          (omega known.requires.unnamed-1) (omega (known.x0.is, pos.0)) fm.3 rM.3
+          known.requires.f_increasing known.requires.r_increasing ecx known.v1.is known.q.is known.p1.is
+          known.requires.fmin_all known.requires.rmax_all ((known.phi_ge.ensures.value).0 way.if-phi_ge.is)) tf i x y tr j v w a h pf pr ha0 ha1 hh0 hh1, hlt))
+  | inr way ↦ elim way.if-phi_le.branch [
+        inl w2 ↦ ap (λ r. r.kind) (way.value-is ∙ w2.value-is)
+      | inr w2 ↦
+          let fw1 : pt known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.args.tf0 known.args.tf1 known.args.fi known.args.ft known.x1.result known.args.fy =
+    (fM.0, fM.1, fM.2, corner_hi (den known.args.tsf.now known.args.fi) (num known.args.tsf.now known.args.msf.now known.args.fi known.args.ft) known.x1.result known.args.uf known.args.fy
+        fM.3 (sym fM.4) (omega (known.x1.is, fM.5))) in
+          let fw2 : pt known.args.tsr.now known.args.msr.now known.args.nr known.args.ur known.args.tr0 known.args.tr1 known.args.ri known.args.rt known.v0.result known.args.ry =
+    (rm.0, rm.1, rm.2, corner_lo (den known.args.tsr.now known.args.ri) (num known.args.tsr.now known.args.msr.now known.args.ri known.args.rt) known.v0.result known.args.ur known.args.ry
+        rm.3 (sym rm.4) (omega (rm.5, known.v0.is, pos.2))) in
+          let nle : phi_le known.args.kf known.args.kr known.x1.result known.args.fy known.v0.result known.args.ry known.p0.result known.q.result → ⊥ =
+    λ g. grind ((way.phi_le.ensures.value).1 g, w2.if-phi_le.is) in
+          let fw3 : phi_gt known.args.kf known.args.kr known.x1.result known.args.fy known.v0.result known.args.ry (psi_num known.args.wf known.args.l known.args.h0 known.args.a0) (1000 * known.args.l) =
+    gt_of_not_le (known.args.kf * known.x1.result * known.args.ry) (known.args.kr * known.v0.result * known.args.fy) (psi_num known.args.wf known.args.l known.args.h0 known.args.a0)
+      known.p0.result known.q.result (1000 * known.args.l) known.p0.is known.q.is nle in
+          let at0 : phi_le known.args.kf known.args.kr known.x1.result known.args.fy known.v0.result known.args.ry (psi_num known.args.wf known.args.l known.args.h0 known.args.a0) (1000 * known.args.l) =
+            hle known.args.ft known.args.fi known.x1.result known.args.fy known.args.rt known.args.ri known.v0.result known.args.ry known.args.a0 known.args.h0 fw1 fw2
+              (omega known.requires.unnamed-3) (omega known.requires.unnamed-3) (omega known.requires.unnamed-3) (omega known.requires.unnamed-3) in
+          absurd (nle (le_conv (known.args.kf * known.x1.result * known.args.ry) (known.args.kr * known.v0.result * known.args.fy)
+            (psi_num known.args.wf known.args.l known.args.h0 known.args.a0) known.p0.result known.q.result (1000 * known.args.l) known.p0.is known.q.is at0))
+      ]
+  ]
+
+pub decide-returns-clause-unnamed-6 {𝓁} : decide-returns-clause-unnamed-6-goal {𝓁}
+decide-returns-clause-unnamed-6 known =
+  let fm = known.requires.fmin in
+  let fM = known.requires.fmax in
+  let rm = known.requires.rmin in
+  let rM = known.requires.rmax in
+  let pos = known.requires.unnamed-20 in
+  let ecx : known.args.cx ≡ known.x0.result + known.args.uf * known.args.cy = omega (known.x0.is, pos.0) in
+  let erx : known.args.rx ≡ known.v0.result + known.args.ur * known.args.ry = omega (known.v0.is, pos.2) in
+  elim known.if-phi_ge.branch [
+    inl way ↦ rw way.value-is (omega, λ k3. absurd (omega k3))
+  | inr way ↦ elim way.if-phi_le.branch [
+        inl w2 ↦ rw (way.value-is ∙ w2.value-is) (omega, λ k3. absurd (omega k3))
+      | inr w2 ↦
+          let rw1 : pt known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.args.tf0 known.args.tf1 known.args.ci known.args.ct known.x0.result known.args.cy =
+    (fm.0, fm.1, fm.2, corner_lo (den known.args.tsf.now known.args.ci) (num known.args.tsf.now known.args.msf.now known.args.ci known.args.ct) known.x0.result known.args.uf known.args.cy
+        fm.3 (sym fm.4) (omega (fm.5, known.x0.is, pos.0))) in
+          let rw2 : pt known.args.tsr.now known.args.msr.now known.args.nr known.args.ur known.args.tr0 known.args.tr1 known.args.di known.args.dt known.v1.result known.args.dy =
+    (rM.0, rM.1, rM.2, corner_hi (den known.args.tsr.now known.args.di) (num known.args.tsr.now known.args.msr.now known.args.di known.args.dt) known.v1.result known.args.ur known.args.dy
+        rM.3 (sym rM.4) (omega (known.v1.is, rM.5))) in
+          let nge : phi_ge known.args.kf known.args.kr known.x0.result known.args.cy known.v1.result known.args.dy known.p1.result known.q.result → ⊥ =
+    λ g. grind ((known.phi_ge.ensures.value).1 g, way.if-phi_ge.is) in
+          let rw3 : phi_lt known.args.kf known.args.kr known.x0.result known.args.cy known.v1.result known.args.dy (psi_num known.args.wf known.args.l known.args.h1 known.args.a1) (1000 * known.args.l) =
+    lt_of_not_ge (known.args.kf * known.x0.result * known.args.dy) (known.args.kr * known.v1.result * known.args.cy) (psi_num known.args.wf known.args.l known.args.h1 known.args.a1)
+      known.p1.result known.q.result (1000 * known.args.l) known.p1.is known.q.is nge in
+          let fw1 : pt known.args.tsf.now known.args.msf.now known.args.nf known.args.uf known.args.tf0 known.args.tf1 known.args.fi known.args.ft known.x1.result known.args.fy =
+    (fM.0, fM.1, fM.2, corner_hi (den known.args.tsf.now known.args.fi) (num known.args.tsf.now known.args.msf.now known.args.fi known.args.ft) known.x1.result known.args.uf known.args.fy
+        fM.3 (sym fM.4) (omega (known.x1.is, fM.5))) in
+          let fw2 : pt known.args.tsr.now known.args.msr.now known.args.nr known.args.ur known.args.tr0 known.args.tr1 known.args.ri known.args.rt known.v0.result known.args.ry =
+    (rm.0, rm.1, rm.2, corner_lo (den known.args.tsr.now known.args.ri) (num known.args.tsr.now known.args.msr.now known.args.ri known.args.rt) known.v0.result known.args.ur known.args.ry
+        rm.3 (sym rm.4) (omega (rm.5, known.v0.is, pos.2))) in
+          let nle : phi_le known.args.kf known.args.kr known.x1.result known.args.fy known.v0.result known.args.ry known.p0.result known.q.result → ⊥ =
+    λ g. grind ((way.phi_le.ensures.value).1 g, w2.if-phi_le.is) in
+          let fw3 : phi_gt known.args.kf known.args.kr known.x1.result known.args.fy known.v0.result known.args.ry (psi_num known.args.wf known.args.l known.args.h0 known.args.a0) (1000 * known.args.l) =
+    gt_of_not_le (known.args.kf * known.x1.result * known.args.ry) (known.args.kr * known.v0.result * known.args.fy) (psi_num known.args.wf known.args.l known.args.h0 known.args.a0)
+      known.p0.result known.q.result (1000 * known.args.l) known.p0.is known.q.is nle in
+          rw (way.value-is ∙ w2.value-is) (omega, λ k3.
+            ( fw1, fw2, omega known.requires.unnamed-3, omega known.requires.unnamed-3, omega known.requires.unnamed-3, omega known.requires.unnamed-3, fw3
+            , rw1, rw2, omega known.requires.unnamed-3, omega known.requires.unnamed-3, omega known.requires.unnamed-3, omega known.requires.unnamed-3, rw3 ))
+      ]
+  ]

@@ -60,11 +60,10 @@ case "$cmd" in
     cd "$fork" && exec "$wrapper" prove "$input" "${args[@]}"
     ;;
   prove-core)
+    # The fork's own `prove` takes no specs/, so this runs its theorem and verdict steps with core/specs too.
     join_core
-    proofs=()
-    for f in "$root"/core/proofs/*.antt; do proofs+=(--proof "$(basename "$f")=$f"); done
-    cd "$fork" && exec "$wrapper" prove "$root/build/core/pad_core.rt" -o "$root/build/core/pad_core" \
-      --crate-name pad_core "${proofs[@]}"
+    exec python3 "$root/scripts/prove_local.py" "$root/build/core/pad_core.rt" --crate-name pad_core \
+      -o "$root/build/core/pad_core" --specs "$root/core/specs" --proofs "$root/core/proofs" "$@"
     ;;
   build-core)
     join_core

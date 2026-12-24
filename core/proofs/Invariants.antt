@@ -1,0 +1,49 @@
+from RattleGenerated.Prelude use ThisTarget
+mod invariants ⦃this_target : ThisTarget⦄ where
+
+from Prim.Native.Nat use suc, zero
+from RattleGenerated.Prelude use
+    Bool, List, false, true, ℕ, ◌*◌, ◌+◌, ◌-◌, ◌<◌, ◌≤◌, ◌≡◌, ◌⊎◌
+from Rattle.pad_core.crate.given use interp-given, curve_min-given, curve_max-given
+from Rattle.pad_core.specs use at, num, den, on
+
+abbrev pub interp {𝓁} : interp-given {𝓁, _}
+interp = record {
+  loop-j = λ now. (now.j + 1 < now.n) × (at now.ts.now now.j ≤ now.t);
+  loop-j-measure = λ now. now.n - now.j;
+}
+
+-- What the best candidate so far satisfies, once there is one.
+abbrev pub best_low : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+best_low ts ms n t0 t1 j bx by bt bi =
+    on ts n bi bt × (t0 ≤ bt) × (bt ≤ t1) × (0 < by)
+    × (bx ≡ num ts ms bi bt) × (by ≡ den ts bi)
+    × ((bt ≡ t0) ⊎ (bt ≡ t1) ⊎ (bt ≡ at ts bi) ⊎ (bt ≡ at ts (bi + 1)))
+    × ((i t : ℕ) → i < j → on ts n i t → t0 ≤ t → t ≤ t1 → bx * den ts i ≤ by * num ts ms i t)
+
+abbrev pub best_high : List ℕ → List ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → ℕ → Type 0
+best_high ts ms n t0 t1 j bx by bt bi =
+    on ts n bi bt × (t0 ≤ bt) × (bt ≤ t1) × (0 < by)
+    × (bx ≡ num ts ms bi bt) × (by ≡ den ts bi)
+    × ((bt ≡ t0) ⊎ (bt ≡ t1) ⊎ (bt ≡ at ts bi) ⊎ (bt ≡ at ts (bi + 1)))
+    × ((i t : ℕ) → i < j → on ts n i t → t0 ≤ t → t ≤ t1 → by * num ts ms i t ≤ bx * den ts i)
+
+abbrev pub curve_min {𝓁} : curve_min-given {𝓁, _}
+curve_min = record {
+  loop-j = λ now.
+      (now.j < now.n)
+      × ((now.found ≡ false) → ((now.j ≡ 0) ⊎ (at now.ts.now now.j < now.t0))
+          × ((i t : ℕ) → i < now.j → on now.ts.now now.n i t → t < now.t0))
+      × ((now.found ≡ true) → (0 < now.j) × best_low now.ts.now now.ms.now now.n now.t0 now.t1 now.j now.bx now.by now.bt now.bi);
+  loop-j-measure = λ now. now.n - now.j;
+}
+
+abbrev pub curve_max {𝓁} : curve_max-given {𝓁, _}
+curve_max = record {
+  loop-j = λ now.
+      (now.j < now.n)
+      × ((now.found ≡ false) → ((now.j ≡ 0) ⊎ (at now.ts.now now.j < now.t0))
+          × ((i t : ℕ) → i < now.j → on now.ts.now now.n i t → t < now.t0))
+      × ((now.found ≡ true) → (0 < now.j) × best_high now.ts.now now.ms.now now.n now.t0 now.t1 now.j now.bx now.by now.bt now.bi);
+  loop-j-measure = λ now. now.n - now.j;
+}

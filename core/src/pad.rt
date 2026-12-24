@@ -1,0 +1,552 @@
+#![total]
+
+// Brake bias across pad temperatures. Integers only: mu in thousandths, temperatures in whole degrees of the
+// curve's own unit, lengths in mm, deceleration in thousandths of g. A curve is `ts` and `ms`, of which the
+// first `n` points count, joined by straight lines. Every contract is over exact rationals, in the words of
+// specs/Lib.antt.
+
+/// A curve's value at one temperature: `NoData` outside its span, else the exact value rounded down and the
+/// segment that it was read on.
+pub enum Mu {
+    NoData,
+    Value(u32, usize),
+}
+
+/// A curve's least or greatest exact value over a temperature range: numerator, denominator, the temperature
+/// where it is attained and that temperature's segment.
+pub enum Exact {
+    NoData,
+    Frac(u64, u64, u32, usize),
+}
+
+/// Which axle reaches its limit first over the whole box, with a witness point for each axle that can.
+/// `kind` is 0 for no data, 1 when the rear never goes first, 2 when the front never goes first and 3 for mixed.
+/// The front witness (`f_*`) has phi > psi and the rear witness (`r_*`) phi < psi; each is the front and rear
+/// temperature, deceleration, CG height, the two segments, and mu = x / y front and v / w rear.
+/// A segment's candidate extreme: its numerator over the segment's length, and where it is.
+pub struct Cand {
+    pub num: u64,
+    pub at: u32,
+}
+
+/// A temperature range in another unit.
+pub struct Span {
+    pub lo: u32,
+    pub hi: u32,
+}
+
+pub struct Verdict {
+    pub kind: u8,
+    pub f_tf: u32,
+    pub f_tr: u32,
+    pub f_a: u32,
+    pub f_h: u32,
+    pub f_i: usize,
+    pub f_j: usize,
+    pub f_x: u64,
+    pub f_y: u64,
+    pub f_v: u64,
+    pub f_w: u64,
+    pub r_tf: u32,
+    pub r_tr: u32,
+    pub r_a: u32,
+    pub r_h: u32,
+    pub r_i: usize,
+    pub r_j: usize,
+    pub r_x: u64,
+    pub r_y: u64,
+    pub r_v: u64,
+    pub r_w: u64,
+}
+
+pub fn interp(ts: &[u32; 32], ms: &[u32; 32], n: usize, t: u32) -> Mu
+    requires { 2 ≤ n × n ≤ 32 }
+    requires increasing { (i : ℕ) → i + 1 < n → specs.at ts.now i < specs.at ts.now (i + 1) }
+    requires hot { (i : ℕ) → i < n → specs.at ts.now i ≤ 4000 }
+    requires grip { (i : ℕ) → i < n → specs.at ms.now i ≤ 1000 }
+    // contract: interp-span
+    ensures { result ≡ types.NoData ↔ ((t < specs.at ts.now 0) ⊎ (specs.at ts.now (n - 1) < t)) }
+    // contract: interp-between
+    ensures {
+        (v i : ℕ) → result ≡ types.Value v i →
+            specs.on ts.now n i t
+            × (v * specs.den ts.now i ≤ specs.num ts.now ms.now i t)
+            × (specs.num ts.now ms.now i t < (v + 1) * specs.den ts.now i)
+            × (min (specs.at ms.now i) (specs.at ms.now (i + 1)) * specs.den ts.now i ≤ specs.num ts.now ms.now i t)
+            × (specs.num ts.now ms.now i t ≤ max (specs.at ms.now i) (specs.at ms.now (i + 1)) * specs.den ts.now i)
+    }
+{
+    if t < ts[0] || ts[n - 1] < t {
+        return Mu::NoData;
+    }
+    let mut j: usize = 0;
+    while j + 2 < n && ts[j + 1] < t {
+        j += 1;
+    }
+    let a = ts[j];
+    let b = ts[j + 1];
+    let num = (ms[j] as u64) * ((b - t) as u64) + (ms[j + 1] as u64) * ((t - a) as u64);
+    let den = (b - a) as u64;
+    Mu::Value((num / den) as u32, j)
+}
+
+/// The lower of a segment's values at `lo` and `hi`, as its numerator over `b - a`, and where it is.
+fn seg_low(a: u32, b: u32, c0: u32, c1: u32, lo: u32, hi: u32) -> Cand
+    requires { a < b × a ≤ lo × lo ≤ hi × hi ≤ b × b ≤ 4000 × c0 ≤ 1000 × c1 ≤ 1000 }
+    ensures ends { (result.at ≡ lo) ⊎ (result.at ≡ hi) }
+    ensures value { result.num ≡ c0 * (b - result.at) + c1 * (result.at - a) }
+    ensures lowest { (t : ℕ) → lo ≤ t → t ≤ hi → result.num ≤ c0 * (b - t) + c1 * (t - a) }
+{
+    if c0 <= c1 {
+        Cand { num: (c0 as u64) * ((b - lo) as u64) + (c1 as u64) * ((lo - a) as u64), at: lo }
+    } else {
+        Cand { num: (c0 as u64) * ((b - hi) as u64) + (c1 as u64) * ((hi - a) as u64), at: hi }
+    }
+}
+
+/// The higher of a segment's values at `lo` and `hi`, as its numerator over `b - a`, and where it is.
+fn seg_high(a: u32, b: u32, c0: u32, c1: u32, lo: u32, hi: u32) -> Cand
+    requires { a < b × a ≤ lo × lo ≤ hi × hi ≤ b × b ≤ 4000 × c0 ≤ 1000 × c1 ≤ 1000 }
+    ensures ends { (result.at ≡ lo) ⊎ (result.at ≡ hi) }
+    ensures value { result.num ≡ c0 * (b - result.at) + c1 * (result.at - a) }
+    ensures highest { (t : ℕ) → lo ≤ t → t ≤ hi → c0 * (b - t) + c1 * (t - a) ≤ result.num }
+{
+    if c1 <= c0 {
+        Cand { num: (c0 as u64) * ((b - lo) as u64) + (c1 as u64) * ((lo - a) as u64), at: lo }
+    } else {
+        Cand { num: (c0 as u64) * ((b - hi) as u64) + (c1 as u64) * ((hi - a) as u64), at: hi }
+    }
+}
+
+pub fn curve_min(ts: &[u32; 32], ms: &[u32; 32], n: usize, t0: u32, t1: u32) -> Exact
+    requires { 2 ≤ n × n ≤ 32 }
+    requires increasing { (i : ℕ) → i + 1 < n → specs.at ts.now i < specs.at ts.now (i + 1) }
+    requires hot { (i : ℕ) → i < n → specs.at ts.now i ≤ 4000 }
+    requires grip { (i : ℕ) → i < n → specs.at ms.now i ≤ 1000 }
+    requires { t0 ≤ t1 }
+    ensures { result ≡ types.NoData ↔ specs.outside ts.now n t0 t1 }
+    // contract: curve_min-exact
+    ensures {
+        (x y tb ib : ℕ) → result ≡ types.Frac x y tb ib →
+            specs.on ts.now n ib tb × (t0 ≤ tb) × (tb ≤ t1)
+            × (x ≡ specs.num ts.now ms.now ib tb) × (y ≡ specs.den ts.now ib)
+            × ((tb ≡ t0) ⊎ (tb ≡ t1) ⊎ (tb ≡ specs.at ts.now ib) ⊎ (tb ≡ specs.at ts.now (ib + 1)))
+            × ((i t : ℕ) → specs.on ts.now n i t → t0 ≤ t → t ≤ t1 →
+            x * specs.den ts.now i ≤ y * specs.num ts.now ms.now i t)
+    }
+{
+    if t0 < ts[0] || ts[n - 1] < t1 {
+        return Exact::NoData;
+    }
+    let mut found = false;
+    let mut bx: u64 = 0;
+    let mut by: u64 = 1;
+    let mut bt: u32 = t0;
+    let mut bi: usize = 0;
+    let mut j: usize = 0;
+    while j + 1 < n {
+        let a = ts[j];
+        let b = ts[j + 1];
+        let lo = if a < t0 { t0 } else { a };
+        let hi = if b < t1 { b } else { t1 };
+        if lo <= hi {
+            let d = (b - a) as u64;
+            let Cand { num: c, at: ct } = seg_low(a, b, ms[j], ms[j + 1], lo, hi);
+            if !found || (c as u128) * (by as u128) < (bx as u128) * (d as u128) {
+                bx = c;
+                by = d;
+                bt = ct;
+                bi = j;
+                found = true;
+            }
+        }
+        j += 1;
+    }
+    Exact::Frac(bx, by, bt, bi)
+}
+
+pub fn curve_max(ts: &[u32; 32], ms: &[u32; 32], n: usize, t0: u32, t1: u32) -> Exact
+    requires { 2 ≤ n × n ≤ 32 }
+    requires increasing { (i : ℕ) → i + 1 < n → specs.at ts.now i < specs.at ts.now (i + 1) }
+    requires hot { (i : ℕ) → i < n → specs.at ts.now i ≤ 4000 }
+    requires grip { (i : ℕ) → i < n → specs.at ms.now i ≤ 1000 }
+    requires { t0 ≤ t1 }
+    ensures { result ≡ types.NoData ↔ specs.outside ts.now n t0 t1 }
+    // contract: curve_max-exact
+    ensures {
+        (x y tb ib : ℕ) → result ≡ types.Frac x y tb ib →
+            specs.on ts.now n ib tb × (t0 ≤ tb) × (tb ≤ t1)
+            × (x ≡ specs.num ts.now ms.now ib tb) × (y ≡ specs.den ts.now ib)
+            × ((tb ≡ t0) ⊎ (tb ≡ t1) ⊎ (tb ≡ specs.at ts.now ib) ⊎ (tb ≡ specs.at ts.now (ib + 1)))
+            × ((i t : ℕ) → specs.on ts.now n i t → t0 ≤ t → t ≤ t1 →
+            y * specs.num ts.now ms.now i t ≤ x * specs.den ts.now i)
+    }
+{
+    if t0 < ts[0] || ts[n - 1] < t1 {
+        return Exact::NoData;
+    }
+    let mut found = false;
+    let mut bx: u64 = 0;
+    let mut by: u64 = 1;
+    let mut bt: u32 = t0;
+    let mut bi: usize = 0;
+    let mut j: usize = 0;
+    while j + 1 < n {
+        let a = ts[j];
+        let b = ts[j + 1];
+        let lo = if a < t0 { t0 } else { a };
+        let hi = if b < t1 { b } else { t1 };
+        if lo <= hi {
+            let d = (b - a) as u64;
+            let Cand { num: c, at: ct } = seg_high(a, b, ms[j], ms[j + 1], lo, hi);
+            if !found || (bx as u128) * (d as u128) < (c as u128) * (by as u128) {
+                bx = c;
+                by = d;
+                bt = ct;
+                bi = j;
+                found = true;
+            }
+        }
+        j += 1;
+    }
+    Exact::Frac(bx, by, bt, bi)
+}
+
+/// The two corner tests and their witnesses, given each curve's exact least and greatest value over its range.
+/// Rear never first exactly when phi at (lowest front mu, highest rear mu) is at least psi at (a1, h1); front
+/// never first exactly when phi at (highest front mu, lowest rear mu) is at most psi at (a0, h0).
+fn decide(
+    kf: u64, kr: u64,
+    tsf: &[u32; 32], msf: &[u32; 32], nf: usize, uf: u32,
+    tsr: &[u32; 32], msr: &[u32; 32], nr: usize, ur: u32,
+    wf: u32, l: u32, a0: u32, a1: u32, h0: u32, h1: u32,
+    tf0: u32, tf1: u32, tr0: u32, tr1: u32,
+    cx: u64, cy: u64, ct: u32, ci: usize,
+    fx: u64, fy: u64, ft: u32, fi: usize,
+    rx: u64, ry: u64, rt: u32, ri: usize,
+    dx: u64, dy: u64, dt: u32, di: usize,
+) -> Verdict
+    requires { 0 < kf × 0 < kr × kf ≤ 4294967296 × kr ≤ 4294967296 }
+    requires { 2 ≤ nf × nf ≤ 32 × 2 ≤ nr × nr ≤ 32 × uf ≤ 1000 × ur ≤ 1000 }
+    requires {
+        0 < l × l ≤ 10000 × wf ≤ 1000 × a0 ≤ a1 × a1 ≤ 10000 × h0 ≤ h1 × h1 ≤ 5000 × tf0 ≤ tf1 × tr0 ≤ tr1
+    }
+    requires f_increasing { (i : ℕ) → i + 1 < nf → specs.at tsf.now i < specs.at tsf.now (i + 1) }
+    requires f_hot { (i : ℕ) → i < nf → specs.at tsf.now i ≤ 4000 }
+    requires f_grip { (i : ℕ) → i < nf → specs.at msf.now i ≤ 1000 }
+    requires f_above { (i : ℕ) → i < nf → uf < specs.at msf.now i }
+    requires r_increasing { (i : ℕ) → i + 1 < nr → specs.at tsr.now i < specs.at tsr.now (i + 1) }
+    requires r_hot { (i : ℕ) → i < nr → specs.at tsr.now i ≤ 4000 }
+    requires r_grip { (i : ℕ) → i < nr → specs.at msr.now i ≤ 1000 }
+    requires r_above { (i : ℕ) → i < nr → ur < specs.at msr.now i }
+    requires fmin {
+        specs.on tsf.now nf ci ct × (tf0 ≤ ct) × (ct ≤ tf1) × (0 < cy) × (cy ≡ specs.den tsf.now ci)
+            × (cx ≡ specs.num tsf.now msf.now ci ct) × (cx ≤ 4000000) × (cy ≤ 4000)
+    }
+    requires fmin_all {
+        (i t : ℕ) → specs.on tsf.now nf i t → tf0 ≤ t → t ≤ tf1 → cx * specs.den tsf.now i ≤ cy * specs.num tsf.now msf.now i t
+    }
+    requires fmax {
+        specs.on tsf.now nf fi ft × (tf0 ≤ ft) × (ft ≤ tf1) × (0 < fy) × (fy ≡ specs.den tsf.now fi)
+            × (fx ≡ specs.num tsf.now msf.now fi ft) × (fx ≤ 4000000) × (fy ≤ 4000)
+    }
+    requires fmax_all {
+        (i t : ℕ) → specs.on tsf.now nf i t → tf0 ≤ t → t ≤ tf1 → fy * specs.num tsf.now msf.now i t ≤ fx * specs.den tsf.now i
+    }
+    requires rmin {
+        specs.on tsr.now nr ri rt × (tr0 ≤ rt) × (rt ≤ tr1) × (0 < ry) × (ry ≡ specs.den tsr.now ri)
+            × (rx ≡ specs.num tsr.now msr.now ri rt) × (rx ≤ 4000000) × (ry ≤ 4000)
+    }
+    requires rmin_all {
+        (i t : ℕ) → specs.on tsr.now nr i t → tr0 ≤ t → t ≤ tr1 → rx * specs.den tsr.now i ≤ ry * specs.num tsr.now msr.now i t
+    }
+    requires rmax {
+        specs.on tsr.now nr di dt × (tr0 ≤ dt) × (dt ≤ tr1) × (0 < dy) × (dy ≡ specs.den tsr.now di)
+            × (dx ≡ specs.num tsr.now msr.now di dt) × (dx ≤ 4000000) × (dy ≤ 4000)
+    }
+    requires rmax_all {
+        (i t : ℕ) → specs.on tsr.now nr i t → tr0 ≤ t → t ≤ tr1 → dy * specs.num tsr.now msr.now i t ≤ dx * specs.den tsr.now i
+    }
+    requires { uf * cy < cx × uf * fy < fx × ur * ry < rx × ur * dy < dx }
+    ensures { 1 ≤ result.kind }
+    // proves: verdict-rear-sound
+    ensures {
+        result.kind ≡ 1 →
+            (tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_ge kf kr x y v w (specs.psi_num wf l h a) (1000 * l)
+    }
+    // proves: verdict-rear-complete
+    ensures {
+        ((tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_ge kf kr x y v w (specs.psi_num wf l h a) (1000 * l)) → result.kind ≡ 1
+    }
+    // proves: verdict-front-sound
+    ensures {
+        result.kind ≡ 2 →
+            ((tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_le kf kr x y v w (specs.psi_num wf l h a) (1000 * l))
+            × specs.pt tsf.now msf.now nf uf tf0 tf1 result.r_i result.r_tf result.r_x result.r_y
+            × specs.pt tsr.now msr.now nr ur tr0 tr1 result.r_j result.r_tr result.r_v result.r_w
+            × (a0 ≤ result.r_a) × (result.r_a ≤ a1) × (h0 ≤ result.r_h) × (result.r_h ≤ h1)
+            × specs.phi_lt kf kr result.r_x result.r_y result.r_v result.r_w (specs.psi_num wf l result.r_h result.r_a) (1000 * l)
+    }
+    // proves: verdict-front-complete
+    ensures {
+        ((tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_le kf kr x y v w (specs.psi_num wf l h a) (1000 * l)) →
+            (tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_lt kf kr x y v w (specs.psi_num wf l h a) (1000 * l) → result.kind ≡ 2
+    }
+    // proves: verdict-mixed-witness
+    ensures {
+        (result.kind ≤ 3)
+            × (result.kind ≡ 3 →
+            specs.pt tsf.now msf.now nf uf tf0 tf1 result.f_i result.f_tf result.f_x result.f_y
+            × specs.pt tsr.now msr.now nr ur tr0 tr1 result.f_j result.f_tr result.f_v result.f_w
+            × (a0 ≤ result.f_a) × (result.f_a ≤ a1) × (h0 ≤ result.f_h) × (result.f_h ≤ h1)
+            × specs.phi_gt kf kr result.f_x result.f_y result.f_v result.f_w (specs.psi_num wf l result.f_h result.f_a) (1000 * l)
+            × specs.pt tsf.now msf.now nf uf tf0 tf1 result.r_i result.r_tf result.r_x result.r_y
+            × specs.pt tsr.now msr.now nr ur tr0 tr1 result.r_j result.r_tr result.r_v result.r_w
+            × (a0 ≤ result.r_a) × (result.r_a ≤ a1) × (h0 ≤ result.r_h) × (result.r_h ≤ h1)
+            × specs.phi_lt kf kr result.r_x result.r_y result.r_v result.r_w (specs.psi_num wf l result.r_h result.r_a) (1000 * l))
+    }
+{
+    let x0 = cx - (uf as u64) * cy;
+    let v1 = dx + (ur as u64) * dy;
+    let x1 = fx + (uf as u64) * fy;
+    let v0 = rx - (ur as u64) * ry;
+    let q = 1000 * (l as u64);
+    let p1 = (wf as u64) * (l as u64) + (h1 as u64) * (a1 as u64);
+    let p0 = (wf as u64) * (l as u64) + (h0 as u64) * (a0 as u64);
+    if phi_ge(kf, kr, x0, cy, v1, dy, p1, q) {
+        Verdict {
+            kind: 1,
+            f_tf: 0, f_tr: 0, f_a: 0, f_h: 0, f_i: 0, f_j: 0, f_x: 0, f_y: 0, f_v: 0, f_w: 0,
+            r_tf: 0, r_tr: 0, r_a: 0, r_h: 0, r_i: 0, r_j: 0, r_x: 0, r_y: 0, r_v: 0, r_w: 0,
+        }
+    } else if phi_le(kf, kr, x1, fy, v0, ry, p0, q) {
+        Verdict {
+            kind: 2,
+            f_tf: 0, f_tr: 0, f_a: 0, f_h: 0, f_i: 0, f_j: 0, f_x: 0, f_y: 0, f_v: 0, f_w: 0,
+            r_tf: ct, r_tr: dt, r_a: a1, r_h: h1, r_i: ci, r_j: di, r_x: x0, r_y: cy, r_v: v1, r_w: dy,
+        }
+    } else {
+        Verdict {
+            kind: 3,
+            f_tf: ft, f_tr: rt, f_a: a0, f_h: h0, f_i: fi, f_j: ri, f_x: x1, f_y: fy, f_v: v0, f_w: ry,
+            r_tf: ct, r_tr: dt, r_a: a1, r_h: h1, r_i: ci, r_j: di, r_x: x0, r_y: cy, r_v: v1, r_w: dy,
+        }
+    }
+}
+
+/// phi >= p / q for mu_f = x / y and mu_r = v / w, by cross-multiplication.
+fn phi_ge(kf: u64, kr: u64, x: u64, y: u64, v: u64, w: u64, p: u64, q: u64) -> bool
+    requires {
+        kf ≤ 4294967296 × kr ≤ 4294967296 × x ≤ 8000000 × y ≤ 4000 × v ≤ 8000000 × w ≤ 4000
+            × p ≤ 60000000 × q ≤ 10000000
+    }
+    ensures { result ≡ true ↔ specs.phi_ge kf kr x y v w p q }
+{
+    let f = (kf as u128) * (x as u128) * (w as u128);
+    let r = (kr as u128) * (v as u128) * (y as u128);
+    (p as u128) * (f + r) <= (q as u128) * f
+}
+
+/// phi <= p / q for mu_f = x / y and mu_r = v / w, by cross-multiplication.
+fn phi_le(kf: u64, kr: u64, x: u64, y: u64, v: u64, w: u64, p: u64, q: u64) -> bool
+    requires {
+        kf ≤ 4294967296 × kr ≤ 4294967296 × x ≤ 8000000 × y ≤ 4000 × v ≤ 8000000 × w ≤ 4000
+            × p ≤ 60000000 × q ≤ 10000000
+    }
+    ensures { result ≡ true ↔ specs.phi_le kf kr x y v w p q }
+{
+    let f = (kf as u128) * (x as u128) * (w as u128);
+    let r = (kr as u128) * (v as u128) * (y as u128);
+    (q as u128) * f <= (p as u128) * (f + r)
+}
+
+fn no_data() -> Verdict
+    ensures { result.kind ≡ 0 }
+{
+    Verdict {
+        kind: 0,
+        f_tf: 0, f_tr: 0, f_a: 0, f_h: 0, f_i: 0, f_j: 0, f_x: 0, f_y: 0, f_v: 0, f_w: 0,
+        r_tf: 0, r_tr: 0, r_a: 0, r_h: 0, r_i: 0, r_j: 0, r_x: 0, r_y: 0, r_v: 0, r_w: 0,
+    }
+}
+
+/// Which axle reaches its limit first anywhere in the box: front temperature in [tf0, tf1], rear in
+/// [tr0, tr1], deceleration in [a0, a1] thousandths of g, CG height in [h0, h1] mm, and each pad's mu anywhere
+/// within ±u of its curve. Mechanical bias only: equal line pressure, no EBD, ABS or proportioning.
+pub fn verdict(
+    kf: u64, kr: u64,
+    tsf: &[u32; 32], msf: &[u32; 32], nf: usize, uf: u32,
+    tsr: &[u32; 32], msr: &[u32; 32], nr: usize, ur: u32,
+    wf: u32, l: u32, a0: u32, a1: u32, h0: u32, h1: u32,
+    tf0: u32, tf1: u32, tr0: u32, tr1: u32,
+) -> Verdict
+    requires { 0 < kf × 0 < kr × kf ≤ 4294967296 × kr ≤ 4294967296 }
+    requires { 2 ≤ nf × nf ≤ 32 × 2 ≤ nr × nr ≤ 32 × uf ≤ 1000 × ur ≤ 1000 }
+    requires {
+        0 < l × l ≤ 10000 × wf ≤ 1000 × a0 ≤ a1 × a1 ≤ 10000 × h0 ≤ h1 × h1 ≤ 5000 × tf0 ≤ tf1 × tr0 ≤ tr1
+    }
+    requires f_increasing { (i : ℕ) → i + 1 < nf → specs.at tsf.now i < specs.at tsf.now (i + 1) }
+    requires f_hot { (i : ℕ) → i < nf → specs.at tsf.now i ≤ 4000 }
+    requires f_grip { (i : ℕ) → i < nf → specs.at msf.now i ≤ 1000 }
+    requires f_above { (i : ℕ) → i < nf → uf < specs.at msf.now i }
+    requires r_increasing { (i : ℕ) → i + 1 < nr → specs.at tsr.now i < specs.at tsr.now (i + 1) }
+    requires r_hot { (i : ℕ) → i < nr → specs.at tsr.now i ≤ 4000 }
+    requires r_grip { (i : ℕ) → i < nr → specs.at msr.now i ≤ 1000 }
+    requires r_above { (i : ℕ) → i < nr → ur < specs.at msr.now i }
+    // contract: verdict-nodata
+    ensures {
+        result.kind ≡ 0 ↔ (specs.outside tsf.now nf tf0 tf1 ⊎ specs.outside tsr.now nr tr0 tr1)
+    }
+    // contract: verdict-rear-sound
+    ensures {
+        result.kind ≡ 1 →
+            (tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_ge kf kr x y v w (specs.psi_num wf l h a) (1000 * l)
+    }
+    // contract: verdict-rear-complete
+    ensures {
+        specs.inside tsf.now nf tf0 tf1 → specs.inside tsr.now nr tr0 tr1 →
+            ((tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_ge kf kr x y v w (specs.psi_num wf l h a) (1000 * l)) → result.kind ≡ 1
+    }
+    // contract: verdict-front-sound
+    ensures {
+        result.kind ≡ 2 →
+            ((tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_le kf kr x y v w (specs.psi_num wf l h a) (1000 * l))
+            × specs.pt tsf.now msf.now nf uf tf0 tf1 result.r_i result.r_tf result.r_x result.r_y
+            × specs.pt tsr.now msr.now nr ur tr0 tr1 result.r_j result.r_tr result.r_v result.r_w
+            × (a0 ≤ result.r_a) × (result.r_a ≤ a1) × (h0 ≤ result.r_h) × (result.r_h ≤ h1)
+            × specs.phi_lt kf kr result.r_x result.r_y result.r_v result.r_w (specs.psi_num wf l result.r_h result.r_a) (1000 * l)
+    }
+    // contract: verdict-front-complete
+    ensures {
+        specs.inside tsf.now nf tf0 tf1 → specs.inside tsr.now nr tr0 tr1 →
+            ((tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_le kf kr x y v w (specs.psi_num wf l h a) (1000 * l)) →
+            (tf i x y tr j v w a h : ℕ)
+            → specs.pt tsf.now msf.now nf uf tf0 tf1 i tf x y
+            → specs.pt tsr.now msr.now nr ur tr0 tr1 j tr v w
+            → a0 ≤ a → a ≤ a1 → h0 ≤ h → h ≤ h1
+            → specs.phi_lt kf kr x y v w (specs.psi_num wf l h a) (1000 * l) → result.kind ≡ 2
+    }
+    // contract: verdict-mixed-witness
+    ensures {
+        (result.kind ≤ 3)
+            × (result.kind ≡ 3 →
+            specs.pt tsf.now msf.now nf uf tf0 tf1 result.f_i result.f_tf result.f_x result.f_y
+            × specs.pt tsr.now msr.now nr ur tr0 tr1 result.f_j result.f_tr result.f_v result.f_w
+            × (a0 ≤ result.f_a) × (result.f_a ≤ a1) × (h0 ≤ result.f_h) × (result.f_h ≤ h1)
+            × specs.phi_gt kf kr result.f_x result.f_y result.f_v result.f_w (specs.psi_num wf l result.f_h result.f_a) (1000 * l)
+            × specs.pt tsf.now msf.now nf uf tf0 tf1 result.r_i result.r_tf result.r_x result.r_y
+            × specs.pt tsr.now msr.now nr ur tr0 tr1 result.r_j result.r_tr result.r_v result.r_w
+            × (a0 ≤ result.r_a) × (result.r_a ≤ a1) × (h0 ≤ result.r_h) × (result.r_h ≤ h1)
+            × specs.phi_lt kf kr result.r_x result.r_y result.r_v result.r_w (specs.psi_num wf l result.r_h result.r_a) (1000 * l))
+    }
+{
+    match curve_min(tsf, msf, nf, tf0, tf1) {
+        Exact::NoData => no_data(),
+        Exact::Frac(cx, cy, ct, ci) => match curve_max(tsf, msf, nf, tf0, tf1) {
+            Exact::NoData => no_data(),
+            Exact::Frac(fx, fy, ft, fi) => match curve_min(tsr, msr, nr, tr0, tr1) {
+                Exact::NoData => no_data(),
+                Exact::Frac(rx, ry, rt, ri) => match curve_max(tsr, msr, nr, tr0, tr1) {
+                    Exact::NoData => no_data(),
+                    Exact::Frac(dx, dy, dt, di) => decide(
+                        kf, kr, tsf, msf, nf, uf, tsr, msr, nr, ur, wf, l, a0, a1, h0, h1, tf0, tf1, tr0, tr1,
+                        cx, cy, ct, ci, fx, fy, ft, fi, rx, ry, rt, ri, dx, dy, dt, di,
+                    ),
+                },
+            },
+        },
+    }
+}
+
+pub fn bias_milli(kf: u64, kr: u64, mu_f: u32, mu_r: u32) -> u16
+    requires { 0 < kf × 0 < kr × kf ≤ 4294967296 × kr ≤ 4294967296 × mu_f ≤ 2000 × mu_r ≤ 2000 × 0 < mu_f + mu_r }
+    // contract: bias-range
+    ensures {
+        (result ≤ 1000)
+            × (result * (kf * mu_f + kr * mu_r) ≤ 1000 * (kf * mu_f))
+            × (1000 * (kf * mu_f) < (result + 1) * (kf * mu_f + kr * mu_r))
+    }
+{
+    let f = (kf as u128) * (mu_f as u128);
+    let total = f + (kr as u128) * (mu_r as u128);
+    ((f * 1000) / total) as u16
+}
+
+pub fn ideal_milli(wf_milli: u32, h_mm: u32, a_milli: u32, l_mm: u32) -> u32
+    requires { 0 < l_mm × l_mm ≤ 10000 × wf_milli ≤ 1000 × h_mm ≤ 5000 × a_milli ≤ 10000 }
+    // contract: ideal-def
+    ensures {
+        (result * l_mm ≤ specs.psi_num wf_milli l_mm h_mm a_milli)
+            × (specs.psi_num wf_milli l_mm h_mm a_milli < (result + 1) * l_mm)
+    }
+{
+    let p = (wf_milli as u64) * (l_mm as u64) + (h_mm as u64) * (a_milli as u64);
+    (p / (l_mm as u64)) as u32
+}
+
+pub fn c_to_f_outward(c0: u32, c1: u32) -> Span
+    requires { c0 ≤ 4000 × c1 ≤ 4000 }
+    // contract: c_to_f-outward
+    ensures {
+        (result.lo * 5 ≤ c0 * 9 + 160) × (c0 * 9 + 160 < (result.lo + 1) * 5)
+            × (c1 * 9 + 160 ≤ result.hi * 5) × (result.hi * 5 < c1 * 9 + 165)
+    }
+{
+    Span { lo: (c0 * 9) / 5 + 32, hi: (c1 * 9 + 4) / 5 + 32 }
+}
+
+pub fn f_to_c_display(f: u32) -> u32
+    requires { 32 ≤ f × f ≤ 8000 }
+    // contract: f_to_c-half
+    ensures { ((f - 32) * 10 ≤ result * 18 + 9) × (result * 18 ≤ (f - 32) * 10 + 9) }
+{
+    ((f - 32) * 10 + 9) / 18
+}
+
+pub fn f_span_to_c_inward(f0: u32, f1: u32) -> Span
+    requires { 32 ≤ f0 × 32 ≤ f1 × f0 ≤ 8000 × f1 ≤ 8000 }
+    // contract: f_span-inward
+    ensures {
+        ((f0 - 32) * 5 ≤ result.lo * 9) × (result.lo * 9 < (f0 - 32) * 5 + 9)
+            × (result.hi * 9 ≤ (f1 - 32) * 5) × ((f1 - 32) * 5 < result.hi * 9 + 9)
+            × (f0 ≤ (result.lo * 9) / 5 + 32) × ((result.hi * 9 + 4) / 5 + 32 ≤ f1)
+    }
+{
+    Span { lo: ((f0 - 32) * 5 + 8) / 9, hi: ((f1 - 32) * 5) / 9 }
+}
