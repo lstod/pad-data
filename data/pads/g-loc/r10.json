@@ -1,0 +1,31 @@
+{
+  "brand": "G-LOC",
+  "compound": "R10",
+  "kind": "range_only",
+  "temp_unit": "C",
+  "points": [
+    [47, 600],
+    [801, 600]
+  ],
+  "uncertainty_milli": 50,
+  "uncertainty_status": "estimate",
+  "span": [47, 801],
+  "third_party": true,
+  "claimed_mu_milli": [600, 600],
+  "claims": [
+    {
+      "quote": "The R10™ has a broad temperature range that begins at 118°F and a fade resistance is in excess of 1475°F (47°C – 801°C).",
+      "url": "https://www.g-locbrakes.com/products/brake-compounds/g-loc-r10/"
+    },
+    {
+      "quote": "R10 – Autocross / Track Day / Enduro ... Temp Range: 250–1475°F | Friction: ~0.60",
+      "url": "https://trackprepperformance.com/products/16-mazda-mx-5-g-loc-front-brake-pads"
+    }
+  ],
+  "source": {
+    "url": "https://trackprepperformance.com/products/16-mazda-mx-5-g-loc-front-brake-pads",
+    "retrieved": "2026-12-24",
+    "method": "third-party-claim"
+  },
+  "note": "Retailer mu figure (G-LOC publishes none: https://www.g-locbrakes.com/faqwd/what-is-coefficient-of-friction-2/); span is G-LOC's official range in deg C as printed on https://www.g-locbrakes.com/products/brake-compounds/g-loc-r10/."
+}

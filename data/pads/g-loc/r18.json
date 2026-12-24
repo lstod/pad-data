@@ -1,0 +1,31 @@
+{
+  "brand": "G-LOC",
+  "compound": "R18",
+  "kind": "range_only",
+  "temp_unit": "C",
+  "points": [
+    [321, 700],
+    [1149, 700]
+  ],
+  "uncertainty_milli": 50,
+  "uncertainty_status": "estimate",
+  "span": [321, 1149],
+  "third_party": true,
+  "claimed_mu_milli": [700, 700],
+  "claims": [
+    {
+      "quote": "R18 has a temperature range of 610°F to 2100°F+ (321°C to 1149°C+).",
+      "url": "https://www.g-locbrakes.com/products/brake-compounds/compounds-r18/"
+    },
+    {
+      "quote": "R18 – Track Day / Race / Endurance ... Temp Range: 400–2000°F | Friction: ~0.70",
+      "url": "https://trackprepperformance.com/products/16-mazda-mx-5-g-loc-front-brake-pads"
+    }
+  ],
+  "source": {
+    "url": "https://trackprepperformance.com/products/16-mazda-mx-5-g-loc-front-brake-pads",
+    "retrieved": "2026-12-24",
+    "method": "third-party-claim"
+  },
+  "note": "Retailer mu figure (G-LOC publishes none: https://www.g-locbrakes.com/faqwd/what-is-coefficient-of-friction-2/); span is G-LOC's official range in deg C as printed on https://www.g-locbrakes.com/products/brake-compounds/compounds-r18/."
+}

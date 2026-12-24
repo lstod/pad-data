@@ -1,0 +1,30 @@
+{
+  "compound": "DTC-60",
+  "brand": "Hawk",
+  "temp_unit": "F",
+  "method": "colour",
+  "url": "https://s3.us-east-1.amazonaws.com/hawkperformance.staging.assets/public/uploads/spiderGraphs/DTC_60_TEMP_GRAPH.jpg",
+  "retrieved": "2026-12-24",
+  "span": [92, 1600],
+  "line_width_milli": 8,
+  "points": [
+    [92, 554],
+    [100, 556],
+    [200, 579],
+    [300, 595],
+    [400, 603],
+    [500, 610],
+    [600, 615],
+    [700, 619],
+    [800, 618],
+    [900, 614],
+    [1000, 609],
+    [1100, 605],
+    [1200, 598],
+    [1300, 592],
+    [1400, 585],
+    [1500, 573],
+    [1600, 553]
+  ],
+  "note": "DTC-60 read by colour from Hawk's single-compound chart, sampled every 100 F."
+}

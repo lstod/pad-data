@@ -1,0 +1,32 @@
+{
+  "brand": "EBC",
+  "compound": "Greenstuff",
+  "kind": "unpublished",
+  "temp_unit": "C",
+  "points": [],
+  "uncertainty_milli": null,
+  "uncertainty_status": null,
+  "span": null,
+  "claims": [
+    {
+      "quote": "Nominal friction coefficient 0.55.",
+      "url": "https://www.ebcbrakes.com/products/ebc-greenstuff-brake-pads/"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/products/ebc-greenstuff-brake-pads/",
+    "retrieved": "2026-12-24",
+    "method": "none"
+  },
+  "note": "No friction-vs-temperature curve or temperature span published; listed, not selectable. Radar scores read off EBC's spidergram titled 'Green Stuff' by scripts/extract.py from the chart's ring corners and fill edges (every vertex within 0.05 ring of a whole ring); the title was matched by eye.",
+  "radar": {
+    "cold_bite": 8,
+    "average_mu": 6,
+    "fade": 6,
+    "wear_life": 5,
+    "bed_in": 7,
+    "noise": 9,
+    "dust": 8,
+    "url": "https://www.ebcbrakes.com/wp-content/uploads/2021/06/Spidergrams_November_2022_Green-stuff-1.jpg"
+  }
+}

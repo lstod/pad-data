@@ -1,0 +1,39 @@
+{
+  "brand": "Hawk",
+  "compound": "Black",
+  "kind": "curve",
+  "temp_unit": "F",
+  "points": [
+    [100, 508],
+    [150, 526],
+    [200, 538],
+    [250, 542],
+    [300, 547],
+    [350, 550],
+    [400, 552],
+    [450, 553],
+    [500, 553],
+    [550, 548],
+    [600, 545],
+    [650, 542],
+    [700, 539],
+    [750, 534],
+    [800, 528],
+    [850, 522],
+    [900, 510],
+    [950, 495],
+    [978, 486]
+  ],
+  "uncertainty_milli": 3,
+  "uncertainty_status": "measured",
+  "span": [100, 978],
+  "claims": [],
+  "source": {
+    "url": "https://s3.us-east-1.amazonaws.com/hawkperformance.staging.assets/public/uploads/vehicles/All-Motorsports-Mu-v.-Temp-Rev-3.jpg",
+    "chart_version": "Rev-3",
+    "page_url": "https://www.hawkperformance.com/compounds/motorsports",
+    "retrieved": "2026-12-24",
+    "method": "colour",
+    "line_width_milli": 6
+  }
+}

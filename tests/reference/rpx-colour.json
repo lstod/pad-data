@@ -1,0 +1,22 @@
+{
+  "compound": "RP-X",
+  "brand": "EBC",
+  "temp_unit": "C",
+  "method": "colour",
+  "url": "https://www.ebcbrakes.com/wp-content/uploads/2021/06/RP-x-Race-Compound-mu-chart-1-scaled.jpg",
+  "retrieved": "2026-12-24",
+  "span": [0, 800],
+  "line_width_milli": 9,
+  "points": [
+    [0, 517],
+    [100, 525],
+    [200, 530],
+    [300, 539],
+    [400, 549],
+    [500, 554],
+    [600, 554],
+    [700, 548],
+    [800, 542]
+  ],
+  "note": "RP-X read by colour from EBC's raster web chart, independently of the 2025 catalogue vector chart; sampled every 100 C over the drawn span."
+}

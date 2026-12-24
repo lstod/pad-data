@@ -1,0 +1,35 @@
+{
+  "retrieved": "2026-12-24",
+  "EBC": {
+    "url": "https://www.ebcbrakes.com/products/",
+    "catalogue_url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf",
+    "compounds": {
+      "RP-1": "https://www.ebcbrakes.com/products/rp-1-racing-brake-pads/",
+      "RP-X": "https://www.ebcbrakes.com/products/rp-x-racing-brake-pads/",
+      "Yellowstuff": "https://www.ebcbrakes.com/products/ebc-yellowstuff-fast-street-pads/",
+      "SR-11": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=4",
+      "SR-21": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=4",
+      "Bluestuff NDX": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=6",
+      "Bluestuff B": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=6",
+      "Redstuff": "https://www.ebcbrakes.com/products/ebc-redstuff-ceramic-brake-pads/",
+      "Greenstuff": "https://www.ebcbrakes.com/products/ebc-greenstuff-brake-pads/",
+      "Ultimax2": "https://www.ebcbrakes.com/products/ebc-ultimax2-brake-pads/",
+      "Extra Duty": "https://www.ebcbrakes.com/products/ebc-extra-duty-light-truck-jeep-and-suv-brake-pads/",
+      "Orangestuff": "https://www.ebcbrakes.com/products/orangestuff-pad-and-line-kit/",
+      "Super Ceramic": "https://www.ebcbrakes.com/new-product/ebc-brakes-set-to-launch-new-super-ceramic-brake-pad/"
+    }
+  },
+  "G-LOC": {
+    "url": "https://www.g-locbrakes.com/products/brake-compounds/",
+    "compounds": {
+      "GS-1": "https://www.g-locbrakes.com/products/brake-compounds/compounds-gs-1/",
+      "R6": "https://www.g-locbrakes.com/products/brake-compounds/compunds-r6/",
+      "R8": "https://www.g-locbrakes.com/products/brake-compounds/compunds-r8/",
+      "R10": "https://www.g-locbrakes.com/products/brake-compounds/g-loc-r10/",
+      "R12": "https://www.g-locbrakes.com/products/brake-compounds/compounds-r12/",
+      "R14": "https://www.g-locbrakes.com/products/brake-compounds/compounds-r14/",
+      "R16": "https://www.g-locbrakes.com/products/brake-compounds/compunds-r16/",
+      "R18": "https://www.g-locbrakes.com/products/brake-compounds/compounds-r18/"
+    }
+  }
+}

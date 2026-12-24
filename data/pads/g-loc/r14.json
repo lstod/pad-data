@@ -1,0 +1,22 @@
+{
+  "brand": "G-LOC",
+  "compound": "R14",
+  "kind": "unpublished",
+  "temp_unit": "C",
+  "points": [],
+  "uncertainty_milli": null,
+  "uncertainty_status": null,
+  "span": [98, 760],
+  "claims": [
+    {
+      "quote": "R14 has great fade resistance with a temperature range of 210°F to 1400°F (98°C to 760°C).",
+      "url": "https://www.g-locbrakes.com/products/brake-compounds/compounds-r14/"
+    }
+  ],
+  "source": {
+    "url": "https://www.g-locbrakes.com/products/brake-compounds/compounds-r14/",
+    "retrieved": "2026-12-24",
+    "method": "none"
+  },
+  "note": "Unpublished: no third-party mu figure found."
+}

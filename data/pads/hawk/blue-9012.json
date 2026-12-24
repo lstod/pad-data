@@ -1,0 +1,42 @@
+{
+  "brand": "Hawk",
+  "compound": "Blue 9012",
+  "kind": "curve",
+  "temp_unit": "F",
+  "points": [
+    [100, 446],
+    [150, 470],
+    [200, 486],
+    [250, 494],
+    [300, 497],
+    [350, 499],
+    [400, 501],
+    [450, 502],
+    [500, 498],
+    [550, 494],
+    [600, 489],
+    [650, 483],
+    [700, 476],
+    [750, 467],
+    [800, 458],
+    [850, 448],
+    [900, 436],
+    [950, 425],
+    [1000, 410],
+    [1050, 394],
+    [1100, 375],
+    [1112, 370]
+  ],
+  "uncertainty_milli": 3,
+  "uncertainty_status": "measured",
+  "span": [100, 1112],
+  "claims": [],
+  "source": {
+    "url": "https://s3.us-east-1.amazonaws.com/hawkperformance.staging.assets/public/uploads/vehicles/All-Motorsports-Mu-v.-Temp-Rev-3.jpg",
+    "chart_version": "Rev-3",
+    "page_url": "https://www.hawkperformance.com/compounds/motorsports",
+    "retrieved": "2026-12-24",
+    "method": "colour",
+    "line_width_milli": 6
+  }
+}

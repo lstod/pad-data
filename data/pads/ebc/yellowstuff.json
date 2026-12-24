@@ -1,0 +1,31 @@
+{
+  "brand": "EBC",
+  "compound": "Yellowstuff",
+  "kind": "range_only",
+  "temp_unit": "C",
+  "points": [
+    [0, 420],
+    [550, 420]
+  ],
+  "uncertainty_milli": 50,
+  "uncertainty_status": "estimate",
+  "span": [0, 550],
+  "third_party": true,
+  "claimed_mu_milli": [420, 420],
+  "claims": [
+    {
+      "quote": "YellowStuff has a stable friction coefficient of 0.42 over a broad temperature working range of 0 - 550°C",
+      "url": "https://fitebc.au/brake-pads"
+    },
+    {
+      "quote": "Yellow has a green fade threshold of 400°C (750°F)",
+      "url": "https://www.ebcbrakes.com/products/ebc-yellowstuff-fast-street-pads/"
+    }
+  ],
+  "source": {
+    "url": "https://fitebc.au/brake-pads",
+    "retrieved": "2026-12-24",
+    "method": "third-party-claim"
+  },
+  "note": "Distributor figure (fitebc.au); EBC's own Yellowstuff page gives no friction coefficient. No radar recorded: EBC's spidergram (https://www.ebcbrakes.com/wp-content/uploads/2021/06/Spidergrams_November_2022_Yellowstuff.jpg) has a vertex not within a quarter ring of an integer ring 1-10: Fade Resistance (Once Bedded) at 6.59 rings."
+}
