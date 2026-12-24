@@ -1,0 +1,91 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+env:
+  RATTLE_IMAGE: ghcr.io/nwnuyhs/rattle:full@sha256:311298f7b81fefd0b96c1842b34e4d186b3b70daa3c72e475b139d0c92022126
+  COMPILER_SHA256: f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0
+  WASM_BACKEND_COMMIT: 2e351b9849349235b269b586638f33b054f15d55
+jobs:
+  spike-proved:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull the pinned image
+        run: docker pull "$RATTLE_IMAGE"
+      - name: Compiler hash
+        run: |
+          got=$(docker run --rm "$RATTLE_IMAGE" sha256sum /opt/rattle/bin/rattle | cut -d' ' -f1)
+          echo "compiler sha256 $got"
+          [ "$got" = "$COMPILER_SHA256" ]
+      - name: What the image has
+        run: |
+          docker run --rm "$RATTLE_IMAGE" sh -c 'command -v rattle-run python3 /usr/bin/time; rattle-run --help 2>&1 | head -40; ls /opt/rattle /opt/rattle/bin' || true
+      - name: Proved build of spike/hello
+        run: |
+          free -m
+          ( peak=0; while sleep 2; do u=$(free -m | awk '/Mem:/{print $3}'); [ "$u" -gt "$peak" ] && peak=$u && echo "$peak" > /tmp/peak; done ) &
+          sampler=$!
+          docker run --rm -v "$PWD":/src -w /src "$RATTLE_IMAGE" \
+            rattle-run --proved --build-only -o /src/build/hello spike/hello
+          kill $sampler
+          echo "peak used memory MiB: $(cat /tmp/peak)"
+          ls -l build/hello
+          ./build/hello; echo "hello exit $?"
+
+  spike-wasm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    env:
+      BINARYEN: version_134.a
+      BINARYEN_SHA256: 1d36402f83ccef82f7d53ed5cc4a1f55b73b4e9e141e469397cdcdc33d46f6dd
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with:
+          repository: midagedev/rattle-wasm-llvm
+          ref: ${{ env.WASM_BACKEND_COMMIT }}
+          path: .rwl
+          persist-credentials: false
+      - name: Rattle (midagedev/rattle-wasm-llvm)
+        uses: ./.rwl
+      - name: LLVM 22 and Binaryen
+        run: |
+          key=/usr/share/keyrings/llvm.asc
+          sudo curl -fsSL https://apt.llvm.org/llvm-snapshot.gpg.key -o $key
+          echo "8b2a587ffd672c4687e7581dad4b2f6c1bb2ad6b480cd9771ba2ff48e0b8c75d  $key" | sha256sum -c
+          echo "deb [signed-by=$key] https://apt.llvm.org/noble/ llvm-toolchain-noble-22 main" | sudo tee /etc/apt/sources.list.d/llvm.list
+          sudo apt-get update -q
+          sudo apt-get install -yq --no-install-recommends clang-22 lld-22 llvm-22 libclang-rt-22-dev-wasm64
+          cd "$RUNNER_TEMP"
+          curl -fsSLO https://github.com/WebAssembly/binaryen/releases/download/$BINARYEN/binaryen-$BINARYEN-x86_64-linux.tar.gz
+          echo "$BINARYEN_SHA256  binaryen-$BINARYEN-x86_64-linux.tar.gz" | sha256sum -c
+          mkdir binaryen && tar xzf binaryen-$BINARYEN-x86_64-linux.tar.gz -C binaryen --strip-components 1
+          {
+            echo "PATH=$RUNNER_TEMP/binaryen/bin:$PATH"
+            echo "LLVM=/usr/lib/llvm-22/bin"
+            echo "LIB=$RUNNER_TEMP/lib"
+          } >> "$GITHUB_ENV"
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - name: Compiler hash
+        run: |
+          got=$(sha256sum "$(command -v rattle)" | cut -d' ' -f1)
+          echo "wasm compiler sha256 $got"
+          [ "$got" = "$COMPILER_SHA256" ]
+      - name: Standard library MIR
+        run: time .rwl/library.sh "$LIB"
+      - name: Spike module
+        run: |
+          mkdir -p build
+          .rwl/compile.sh build/spike.wasm --library hello=spike/hello/src/main.rt exports=spike/wasm/exports.rs
+          ls -l build/spike.wasm
+          node spike/wasm/check.mjs .rwl/module.mjs build/spike.wasm

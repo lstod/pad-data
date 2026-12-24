@@ -1,0 +1,14 @@
+#![total]
+
+pub fn add_checked(a: u8, b: u8) -> u8
+    requires { a + b < 256 }
+    ensures { result ≡ a + b }
+{
+    a + b
+}
+
+fn main() -> u8
+    ensures { result ≡ 42 }
+{
+    add_checked(19, 23)
+}

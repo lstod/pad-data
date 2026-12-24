@@ -1,0 +1,20 @@
+from RattleGenerated.Prelude use ThisTarget
+mod proofs ⦃this_target : ThisTarget⦄ where
+
+from Rattle.hello.crate.needs use
+  add_checked-overflow_add-result-goal,
+  add_checked-returns-goal,
+  main-add_checked-requires-goal,
+  main-returns-goal
+
+pub add_checked-overflow_add-result {𝓁} : add_checked-overflow_add-result-goal {𝓁}
+add_checked-overflow_add-result known = grind_qf
+
+pub add_checked-returns {𝓁} : add_checked-returns-goal {𝓁}
+add_checked-returns known = grind_qf
+
+pub main-add_checked-requires {𝓁} : main-add_checked-requires-goal {𝓁}
+main-add_checked-requires known = grind_qf
+
+pub main-returns {𝓁} : main-returns-goal {𝓁}
+main-returns known = grind_qf

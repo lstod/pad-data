@@ -1,0 +1,78 @@
+#!/usr/bin/env bash
+# Local Rattle toolchain: the native Apple Silicon fork xymoxy/rattle, release v0.1.0-arm64-macos,
+# unpacked into the gitignored tools/rattle/. CI's pinned upstream compiler is the source of truth.
+set -euo pipefail
+
+root="$(cd "$(dirname "$0")/.." && pwd)"
+fork="$root/tools/rattle"
+wrapper="$fork/rattle/bootstrap/macos/rattle-macos"
+
+if [[ ! -x "$wrapper" || ! -x "$fork/build/rattle" ]]; then
+  cat >&2 <<'EOF'
+The local toolchain is missing. Set it up with:
+  git clone --depth 1 https://github.com/xymoxy/rattle.git tools/rattle
+  curl -fL https://github.com/xymoxy/rattle/releases/download/v0.1.0-arm64-macos/rattle-v0.1.0-arm64-macos.tar.gz \
+    | tar -xz -C tools/rattle/build
+EOF
+  exit 2
+fi
+
+fork_commit="$(git -C "$fork" rev-parse HEAD)"
+echo "rattle (local): xymoxy/rattle fork at $fork_commit, based on upstream 3237c1496bb7566637d2bacf51c67d8c984d4e56" >&2
+
+abs() { mkdir -p "$(dirname "$1")" && (cd "$(dirname "$1")" && echo "$(pwd)/$(basename "$1")"); }
+
+# Join core/src/pad.rt with core/src/main_stub.rt into one program file, so the crate is named pad_core.
+join_core() {
+  mkdir -p "$root/build/core"
+  cat "$root/core/src/pad.rt" "$root/core/src/main_stub.rt" > "$root/build/core/pad_core.rt"
+}
+
+cmd="${1:-}"; shift || true
+case "$cmd" in
+  build)
+    # rattle build INPUT -o OUT [--crate-name NAME]  (always unproved)
+    input="$(abs "$1")"; shift
+    args=()
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        -o) args+=(-o "$(abs "$2")"); shift 2 ;;
+        *) args+=("$1"); shift ;;
+      esac
+    done
+    mkdir -p "$root/build"
+    cd "$fork" && exec "$wrapper" build "$input" "${args[@]}" --profile core
+    ;;
+  prove)
+    # rattle prove INPUT -o OUT --proof Lib.antt=FILE [--crate-name NAME]
+    input="$(abs "$1")"; shift
+    crate="$(basename "$(dirname "$(dirname "$input")")")"
+    args=(--crate-name "$crate")
+    while [[ $# -gt 0 ]]; do
+      case "$1" in
+        -o) args+=(-o "$(abs "$2")"); shift 2 ;;
+        --proof) name="${2%%=*}"; file="${2#*=}"; args+=(--proof "$name=$(abs "$file")"); shift 2 ;;
+        --crate-name) args[1]="$2"; shift 2 ;;
+        *) args+=("$1"); shift ;;
+      esac
+    done
+    mkdir -p "$root/build"
+    cd "$fork" && exec "$wrapper" prove "$input" "${args[@]}"
+    ;;
+  prove-core)
+    join_core
+    proofs=()
+    for f in "$root"/core/proofs/*.antt; do proofs+=(--proof "$(basename "$f")=$f"); done
+    cd "$fork" && exec "$wrapper" prove "$root/build/core/pad_core.rt" -o "$root/build/core/pad_core" \
+      --crate-name pad_core "${proofs[@]}"
+    ;;
+  build-core)
+    join_core
+    cd "$fork" && exec "$wrapper" build "$root/build/core/pad_core.rt" -o "$root/build/core/pad_core" \
+      --crate-name pad_core --profile core
+    ;;
+  *)
+    echo "usage: scripts/rattle {build|prove|prove-core|build-core} ..." >&2
+    exit 2
+    ;;
+esac
