@@ -1,0 +1,22 @@
+{
+  "brand": "EBC",
+  "compound": "Orangestuff",
+  "kind": "unpublished",
+  "temp_unit": "C",
+  "points": [],
+  "uncertainty_milli": null,
+  "uncertainty_status": null,
+  "span": null,
+  "claims": [
+    {
+      "quote": "Orangestuff™ high performance pads offer extreme fade resistance",
+      "url": "https://www.ebcbrakes.com/products/orangestuff-pad-and-line-kit/"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/products/orangestuff-pad-and-line-kit/",
+    "retrieved": "2026-12-24",
+    "method": "none"
+  },
+  "note": "No friction-vs-temperature curve or temperature span published; listed, not selectable."
+}

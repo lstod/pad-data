@@ -1,0 +1,22 @@
+{
+  "brand": "EBC",
+  "compound": "Redstuff",
+  "kind": "unpublished",
+  "temp_unit": "C",
+  "points": [],
+  "uncertainty_milli": null,
+  "uncertainty_status": null,
+  "span": null,
+  "claims": [
+    {
+      "quote": "Nominal friction coefficient 0.5 with approx. 50% dust reduction.",
+      "url": "https://www.ebcbrakes.com/products/ebc-redstuff-ceramic-brake-pads/"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/products/ebc-redstuff-ceramic-brake-pads/",
+    "retrieved": "2026-12-24",
+    "method": "none"
+  },
+  "note": "No friction-vs-temperature curve or temperature span published; listed, not selectable."
+}

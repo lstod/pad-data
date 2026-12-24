@@ -1,0 +1,22 @@
+{
+  "brand": "EBC",
+  "compound": "Super Ceramic",
+  "kind": "unpublished",
+  "temp_unit": "C",
+  "points": [],
+  "uncertainty_milli": null,
+  "uncertainty_status": null,
+  "span": null,
+  "claims": [
+    {
+      "quote": "EBC Brakes is set to launch its new Super Ceramic brake pad range at this year’s SEMA Show",
+      "url": "https://www.ebcbrakes.com/new-product/ebc-brakes-set-to-launch-new-super-ceramic-brake-pad/"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/new-product/ebc-brakes-set-to-launch-new-super-ceramic-brake-pad/",
+    "retrieved": "2026-12-24",
+    "method": "none"
+  },
+  "note": "No friction-vs-temperature curve or temperature span published; listed, not selectable."
+}

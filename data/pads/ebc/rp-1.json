@@ -1,0 +1,38 @@
+{
+  "brand": "EBC",
+  "compound": "RP-1",
+  "kind": "curve",
+  "temp_unit": "C",
+  "points": [
+    [0, 379],
+    [100, 419],
+    [200, 433],
+    [300, 440],
+    [400, 447],
+    [500, 454],
+    [600, 454],
+    [700, 453],
+    [800, 445]
+  ],
+  "uncertainty_milli": 5,
+  "uncertainty_status": "measured",
+  "span": [0, 800],
+  "claims": [
+    {
+      "quote": "RP-1™ possesses a moderately high friction level of 0.45 between 100 – 750 ° C (200 – 1400°F).",
+      "url": "https://www.ebcbrakes.com/products/rp-1-racing-brake-pads/"
+    },
+    {
+      "quote": "RP-1™ boasts a flat friction response averaging 0.45Mμ and is capable of operating at temperatures of up to 750°C/1382°F without brake fade.",
+      "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=5"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf",
+    "page": 5,
+    "chart_version": "Racing catalogue issue 902, 2025",
+    "retrieved": "2026-12-24",
+    "method": "vector",
+    "line_width_milli": 9
+  }
+}

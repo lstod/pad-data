@@ -1,0 +1,22 @@
+{
+  "brand": "EBC",
+  "compound": "Ultimax2",
+  "kind": "unpublished",
+  "temp_unit": "C",
+  "points": [],
+  "uncertainty_milli": null,
+  "uncertainty_status": null,
+  "span": null,
+  "claims": [
+    {
+      "quote": "Nominal friction co-efficient 0.46 with minimal rotor damage and similar dust to original parts.",
+      "url": "https://www.ebcbrakes.com/products/ebc-ultimax2-brake-pads/"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/products/ebc-ultimax2-brake-pads/",
+    "retrieved": "2026-12-24",
+    "method": "none"
+  },
+  "note": "No friction-vs-temperature curve or temperature span published; listed, not selectable."
+}

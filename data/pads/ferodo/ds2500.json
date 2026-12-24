@@ -1,0 +1,46 @@
+{
+  "brand": "Ferodo",
+  "compound": "DS2500",
+  "kind": "curve",
+  "temp_unit": "C",
+  "points": [
+    [150, 400],
+    [175, 405],
+    [200, 411],
+    [225, 416],
+    [250, 420],
+    [275, 421],
+    [300, 420],
+    [325, 420],
+    [350, 420],
+    [375, 416],
+    [400, 410],
+    [425, 405],
+    [450, 400],
+    [475, 393],
+    [500, 386],
+    [525, 378],
+    [550, 370],
+    [575, 361],
+    [600, 351],
+    [625, 340],
+    [650, 330]
+  ],
+  "uncertainty_milli": 3,
+  "uncertainty_status": "measured",
+  "span": [150, 650],
+  "claims": [
+    {
+      "quote": "Average friction coefficient of 0,41 over working temperature range of 0° - 500°C",
+      "url": "https://www.giefferacing.com/admin/public/allegato/2019/09/17/mescole_pastiglie_2020_ENG_pad_compounds.pdf#page=2"
+    }
+  ],
+  "source": {
+    "url": "https://www.giefferacing.com/admin/public/allegato/2019/09/17/mescole_pastiglie_2020_ENG_pad_compounds.pdf",
+    "page": 41,
+    "chart_version": "Gieffe Racing pad compounds 2020, Mu Vs Temperature",
+    "retrieved": "2026-12-24",
+    "method": "vector",
+    "line_width_milli": 6
+  }
+}

@@ -1,0 +1,26 @@
+{
+  "brand": "G-LOC",
+  "compound": "GS-1",
+  "kind": "unpublished",
+  "temp_unit": "C",
+  "points": [],
+  "uncertainty_milli": null,
+  "uncertainty_status": null,
+  "span": null,
+  "claims": [
+    {
+      "quote": "G-LOC™ GS-1 operating range starts at ambient up to 800°F (426°C).",
+      "url": "https://www.g-locbrakes.com/products/brake-compounds/compounds-gs-1/"
+    },
+    {
+      "quote": "GS-1 – Street / Autocross ... Temp Range: Ambient–800°F | Friction: ~0.47",
+      "url": "https://trackprepperformance.com/products/16-mazda-mx-5-g-loc-front-brake-pads"
+    }
+  ],
+  "source": {
+    "url": "https://www.g-locbrakes.com/products/brake-compounds/compounds-gs-1/",
+    "retrieved": "2026-12-24",
+    "method": "none"
+  },
+  "note": "Unpublished: G-LOC's official range starts at 'ambient' with no number, so the span has no lower end."
+}

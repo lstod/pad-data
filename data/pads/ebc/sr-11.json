@@ -1,0 +1,35 @@
+{
+  "brand": "EBC",
+  "compound": "SR-11",
+  "kind": "curve",
+  "temp_unit": "C",
+  "points": [
+    [0, 483],
+    [100, 487],
+    [200, 491],
+    [300, 494],
+    [400, 501],
+    [500, 516],
+    [600, 521],
+    [700, 515],
+    [800, 513],
+    [900, 509]
+  ],
+  "uncertainty_milli": 5,
+  "uncertainty_status": "measured",
+  "span": [0, 900],
+  "claims": [
+    {
+      "quote": "SR-11TM Features High 0.55mu stable friction Extremely fast bed in, works from cold Heat range: 0° to 900°C/1652°F",
+      "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=4"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf",
+    "page": 4,
+    "chart_version": "Racing catalogue issue 902, 2025",
+    "retrieved": "2026-12-24",
+    "method": "vector",
+    "line_width_milli": 9
+  }
+}
