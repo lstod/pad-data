@@ -39,7 +39,31 @@ jobs:
           kill $sampler
           echo "peak used memory MiB: $(cat /tmp/peak)"
           ls -l build/hello
-          ./build/hello; echo "hello exit $?"
+          code=0; ./build/hello || code=$?
+          echo "hello exit $code"
+          [ "$code" -eq 42 ]
+
+  core-proved:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - name: Pull the pinned image
+        run: docker pull "$RATTLE_IMAGE"
+      - name: Proved build of core
+        run: |
+          mkdir -p build/pad_core/src
+          cat core/src/pad.rt core/src/main_stub.rt > build/pad_core/src/main.rt
+          cp -r core/specs core/proofs build/pad_core/
+          ( peak=0; while sleep 2; do u=$(free -m | awk '/Mem:/{print $3}'); [ "$u" -gt "$peak" ] && peak=$u && echo "$peak" > /tmp/peak; done ) &
+          sampler=$!
+          code=0
+          docker run --rm -v "$PWD":/src -w /src "$RATTLE_IMAGE" \
+            rattle-run --proved --build-only -o /src/build/pad_core.bin build/pad_core || code=$?
+          kill $sampler
+          echo "peak used memory MiB: $(cat /tmp/peak)"
+          echo "proved build exit $code"
+          [ "$code" -eq 0 ]
 
   spike-wasm:
     runs-on: ubuntu-24.04
