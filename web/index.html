@@ -1,0 +1,113 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Brake Bias Lab · pad-data</title>
+  <meta name="description" content="Front/rear brake bias across real pad temperature ranges, with a proved verdict on which axle reaches its limit first.">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="pad-data-app">
+  <header>
+    <h1>Brake Bias Lab</h1>
+    <p class="lede">Front/rear brake bias across the pad temperatures you run, from published friction curves, and a verdict on
+      which axle reaches its limit first over the whole range. The verdict's maths is written in Rattle and its contracts are
+      proved; see the receipts below.</p>
+  </header>
+
+  <main>
+    <section class="panel" id="setup">
+      <h2>Car and pads</h2>
+      <div class="grid">
+        <label>Car
+          <input id="car-search" list="car-list" autocomplete="off" placeholder="Search make or model">
+          <datalist id="car-list"></datalist>
+          <span class="hint" id="car-note"></span>
+        </label>
+        <label class="check"><input type="checkbox" id="fitment"> Only pads with a published fitment for this car</label>
+        <label>Front pad <select id="front-pad"></select><span class="hint" id="front-note"></span></label>
+        <label>Rear pad <select id="rear-pad"></select><span class="hint" id="rear-note"></span></label>
+      </div>
+      <p class="hint" id="fitment-note" hidden></p>
+      <details class="hint" id="unpublished"></details>
+    </section>
+
+    <section class="panel" id="ranges">
+      <h2>Ranges</h2>
+      <div class="grid ranges">
+        <fieldset><legend>Front pad temperature (°C)</legend>
+          <input type="number" id="tf0" min="0" step="1"> to <input type="number" id="tf1" min="0" step="1"></fieldset>
+        <fieldset><legend>Rear pad temperature (°C)</legend>
+          <input type="number" id="tr0" min="0" step="1"> to <input type="number" id="tr1" min="0" step="1"></fieldset>
+        <fieldset><legend>Deceleration (g)</legend>
+          <input type="number" id="a0" min="0" step="0.01"> to <input type="number" id="a1" min="0" step="0.01">
+          <span class="hint" id="decel-note"></span></fieldset>
+        <fieldset><legend>CG height (mm)</legend>
+          <input type="number" id="h0" min="0" step="1"> to <input type="number" id="h1" min="0" step="1">
+          <span class="flag estimate">estimate</span></fieldset>
+      </div>
+      <button type="button" id="reset">Reset to defaults</button>
+    </section>
+
+    <section class="panel" id="verdict-panel" aria-live="polite">
+      <h2>Verdict</h2>
+      <div id="verdict"></div>
+    </section>
+
+    <section class="panel" id="charts">
+      <h2>Bias</h2>
+      <figure>
+        <svg id="chart-temp" viewBox="0 0 640 300" role="img" aria-label="Front bias against pad temperature"></svg>
+        <figcaption>Front bias (share of braking at the front axle) against pad temperature, front and rear pads at the same
+          temperature, with each pad's uncertainty band. The shaded band is the ideal front share over your deceleration and
+          CG height ranges.</figcaption>
+      </figure>
+      <figure>
+        <svg id="chart-decel" viewBox="0 0 640 300" role="img" aria-label="Ideal front share against deceleration"></svg>
+        <figcaption>Ideal front share against deceleration at the lowest and highest CG height, the band of actual bias
+          over your temperature ranges, and your measured braking zones from Mission Raceway (peak deceleration).</figcaption>
+      </figure>
+    </section>
+
+    <section class="panel" id="zones-panel">
+      <h2>Measured braking zones</h2>
+      <div id="zones"></div>
+    </section>
+
+    <section class="panel" id="compare-panel">
+      <h2>Pad comparison <span class="flag">manufacturer opinion</span></h2>
+      <div id="compare"></div>
+    </section>
+
+    <section class="panel" id="assumptions">
+      <h2>Assumptions</h2>
+      <ul>
+        <li>Equal hydraulic line pressure front and rear (no proportioning valve), so the master cylinder, booster and pedal
+          ratio cancel out of the bias.</li>
+        <li>No EBD, ABS or proportioning intervention: this is the mechanical bias, without EBD intervention.</li>
+        <li>"Locks first" means "reaches the ABS limit first". The car has ABS, and which axle gets there first is still the
+          stability question that matters.</li>
+        <li>The rear drive unit is open under braking.</li>
+        <li>Equal tyre grip front and rear.</li>
+        <li>Quasi-static weight transfer: ideal front share = static front weight fraction + CG height × deceleration ÷ wheelbase.</li>
+        <li>Axle gain = sum of squared piston diameters on one pad face × effective rotor radius; π/4, line pressure and tyre
+          radius cancel.</li>
+      </ul>
+      <div id="car-fields"></div>
+    </section>
+
+    <section class="panel" id="receipts-panel">
+      <h2>Proof receipts</h2>
+      <div id="receipts"></div>
+    </section>
+  </main>
+
+  <footer>
+    <p>Numbers and links only: every figure links to its source, or is flagged as an estimate. Source:
+      <a href="https://github.com/lstod/pad-data">github.com/lstod/pad-data</a>.</p>
+  </footer>
+</div>
+<script type="module" src="app.js"></script>
+</body>
+</html>
