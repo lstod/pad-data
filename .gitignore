@@ -1,0 +1,25 @@
+# Manufacturer chart images and other source material: kept local, never committed.
+fixtures/
+
+# Raw telemetry and anything derived from it that still carries GPS or timestamps.
+*.fit
+data/raw/
+data/smoothed/
+
+# Local toolchain (xymoxy/rattle arm64-macos release) and external clones.
+tools/
+vendor-local/
+
+# Build output
+build/
+rattle/build/
+*.wasm
+!web/wasm/.keep
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+
+# OS
+.DS_Store
