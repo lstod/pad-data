@@ -6,4 +6,4 @@ Pillow
 PyMuPDF
 scipy
 fitparse==1.2.0
-filterpy
+filterpy==1.4.5

@@ -325,12 +325,14 @@ def summarise(brand_dir, entries, res):
     res.say(f"{BRANDS[brand_dir]}: {len(entries)} entries ("
             + ", ".join(f"{k} {counts[k]}" for k in ("curve", "range_only", "unpublished") if k in counts) + ")")
     for name, (kind, d, _) in sorted(entries.items()):
+        src = d["source"]
         if kind == "unpublished":
-            res.say(f"  {name:15s} unpublished   source {d['source'].get('url')}")
+            span, u = "span none", "u none (no figure published)"
         else:
-            res.say(f"  {name:15s} {kind:12s} span {d['span']} {d['temp_unit']}, "
-                    f"u {d['uncertainty_milli']} ({d['uncertainty_status']}), "
-                    f"{d['source'].get('method')}, retrieved {d['source'].get('retrieved')}")
+            span = f"span {d['span']} {d['temp_unit']}"
+            u = f"u {d['uncertainty_milli']} ({d['uncertainty_status']})"
+        res.say(f"  {name:15s} {kind:12s} {span}, {u}, method {src.get('method')}, "
+                f"retrieved {src.get('retrieved')}, {src.get('url')}")
 
 
 # ----------------------------------------------------------------------- AC-3

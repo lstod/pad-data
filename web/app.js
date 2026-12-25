@@ -15,8 +15,9 @@ const state = { data: null, pad: null, receipts: null, wasmSha: null, defaults: 
 
 // ---------------------------------------------------------------- loading
 
+// Pages lets browsers reuse files for 10 minutes; revalidating keeps receipts.json and the module from one deploy.
 async function json(path) {
-  const r = await fetch(path);
+  const r = await fetch(path, { cache: 'no-cache' });
   if (!r.ok) throw new Error(`${path}: HTTP ${r.status}`);
   return r.json();
 }
@@ -30,13 +31,21 @@ async function load() {
     Promise.all(index.telemetry.map((p) => json(`data/${p}`))),
   ]);
   state.data = { pads, cars, fitment, telemetry: telemetry[0] };
-  const bytes = new Uint8Array(await (await fetch('wasm/pad_core.wasm')).arrayBuffer());
+  const wasm = await fetch('wasm/pad_core.wasm', { cache: 'no-cache' });
+  if (!wasm.ok) throw new Error(`wasm/pad_core.wasm: HTTP ${wasm.status}`);
+  const bytes = new Uint8Array(await wasm.arrayBuffer());
   state.wasmSha = hex(await crypto.subtle.digest('SHA-256', bytes));
   state.pad = await loadPad(bytes);
   try { state.receipts = await json('receipts.json'); } catch { state.receipts = null; }
 }
 
 const hex = (buf) => Array.from(new Uint8Array(buf), (b) => b.toString(16).padStart(2, '0')).join('');
+
+const ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+/** Data text for innerHTML. */
+const esc = (s) => String(s ?? '').replace(/[&<>"']/g, (ch) => ESC[ch]);
+/** A link to a data URL; anything but http(s) renders as plain text. */
+const link = (url, text) => (/^https?:\/\//i.test(url ?? '') ? `<a href="${esc(url)}">${esc(text)}</a>` : esc(text));
 
 // ---------------------------------------------------------------- car
 
@@ -83,10 +92,10 @@ function fitmentFor(car) {
 // ---------------------------------------------------------------- pads
 
 const padById = (id) => state.data.pads.find((p) => p.id === id);
-const padName = (p) => `${p.brand} ${p.compound}`;
+const padName = (p) => esc(`${p.brand} ${p.compound}`);
 
-const unpublishedText = (p) => `${p.brand} publishes no friction-vs-temperature figure`;
-const quoteList = (p) => (p.claims || []).map((c) => `“${c.quote}” <a href="${c.url}">source</a>`).join('; ');
+const unpublishedText = (p) => `${esc(p.brand)} publishes no friction-vs-temperature figure`;
+const quoteList = (p) => (p.claims || []).map((c) => `“${esc(c.quote)}” ${link(c.url, 'source')}`).join('; ');
 
 function fillPads(select, selected, onlyFit) {
   select.innerHTML = '';
@@ -126,11 +135,11 @@ function query(p, c0, c1) {
 
 function padNote(p) {
   const bits = [];
-  const src = p.source?.url ? `<a href="${p.source.url}">source</a>` : '';
-  if (p.kind === 'curve') bits.push(`curve ${p.span[0]}–${p.span[1]} °${p.temp_unit}, ±${(p.uncertainty_milli / 1000).toFixed(3)} μ (${p.source.method})`);
+  const src = p.source?.url ? link(p.source.url, 'source') : '';
+  if (p.kind === 'curve') bits.push(`curve ${p.span[0]}–${p.span[1]} °${p.temp_unit}, ±${(p.uncertainty_milli / 1000).toFixed(3)} μ (${esc(p.source.method)})`);
   if (p.kind === 'range_only') bits.push(`<span class="flag range-only">range only</span> μ ${(p.points[0][1] / 1000).toFixed(2)} ± ${(p.uncertainty_milli / 1000).toFixed(2)} (estimate band), ${p.span[0]}–${p.span[1]} °${p.temp_unit}`);
   if (p.third_party) bits.push('<span class="flag third-party">third-party figure</span>');
-  if (p.span_estimate) bits.push(`<span class="flag estimate">estimated temperature limit</span> ${p.span_estimate.end === 'min' ? 'lower' : 'upper'} end ${p.span_estimate.value} °${p.temp_unit} for "${p.span_estimate.quote}"`);
+  if (p.span_estimate) bits.push(`<span class="flag estimate">estimated temperature limit</span> ${p.span_estimate.end === 'min' ? 'lower' : 'upper'} end ${p.span_estimate.value} °${p.temp_unit} for "${esc(p.span_estimate.quote)}"`);
   if (p.temp_unit === 'F') bits.push('stored in °F as published');
   if (src) bits.push(src);
   return bits.join(' · ');
@@ -189,10 +198,11 @@ function computeVerdict(cv, front, rear, v) {
     a0: v.a0, a1: v.a1, h0: v.h0, h1: v.h1, tf0, tf1, tr0, tr1 });
 }
 
-/** Nominal mu (rounded down to thousandths by the core) of a pad at a whole °C, or null outside its span. */
-function muAt(p, which, c) {
+/** Nominal mu (rounded down to thousandths by the core) of a pad at a whole °C, or null outside its span.
+ * `pad_interp` reads only the front curve slots, so every pad is loaded there; `computeVerdict` reloads both slots. */
+function muAt(p, c) {
   const { ts, ms } = curveArgs(p);
-  const n = state.pad.setCurve(which, ts, ms);
+  const n = state.pad.setCurve('front', ts, ms);
   const t = p.temp_unit === 'F' ? state.pad.cToFOutward(c, c).lo : c;
   const r = state.pad.interp(n, t);
   return r ? r.value : null;
@@ -227,7 +237,7 @@ function renderVerdict(cv, front, rear, v, defaults) {
   }
   let result;
   try { result = computeVerdict(cv, front, rear, v); } catch (err) {
-    el.innerHTML = `<p class="message error">${err.message}. Check that each range runs from low to high, deceleration is at
+    el.innerHTML = `<p class="message error">${esc(err.message)}. Check that each range runs from low to high, deceleration is at
       most 10 g and CG height at most 5000 mm.</p>`;
     return null;
   }
@@ -286,7 +296,7 @@ function renderCharts(cv, front, rear, v) {
   const nominal = [], low = [], high = [];
   const step = Math.max(1, Math.round((hi - lo) / 160));
   for (let c = lo; c <= hi; c += step) {
-    const mf = muAt(front, 'front', c), mr = muAt(rear, 'rear', c);
+    const mf = muAt(front, c), mr = muAt(rear, c);
     if (mf === null || mr === null) continue;
     const uf = front.uncertainty_milli, ur = rear.uncertainty_milli;
     nominal.push([c, state.pad.bias(cv.kf, cv.kr, mf, mr) / 1000]);
@@ -339,7 +349,7 @@ function renderZones() {
   $('zones').innerHTML = `<p class="hint">${t.zones.length} braking zones from Liam's Focus RS lapping Mission Raceway, measured maximum
     ${(t.measured_max_milli_g / 1000).toFixed(2)} g. The default deceleration range is that maximum plus
     ${(MARGIN_MILLI_G / 1000).toFixed(1)} g <span class="flag estimate">estimate</span>, because 1 Hz data understates short peaks.</p>
-    <p class="hint">${t.note}</p>
+    <p class="hint">${esc(t.note)}</p>
     <details><summary>All zones</summary><table><thead><tr><th class="num">#</th><th class="num">Entry km/h</th><th class="num">Exit km/h</th>
     <th class="num">Peak g</th><th class="num">Sustained g</th><th class="num">Seconds</th></tr></thead><tbody>${rows}</tbody></table></details>`;
 }
@@ -347,16 +357,16 @@ function renderZones() {
 function radarTable(scored) {
   const axes = [['cold_bite', 'Cold bite'], ['average_mu', 'Average mu'], ['fade', 'Fade resistance (once bedded)'],
     ['wear_life', 'Wear life'], ['bed_in', 'Bed-in speed'], ['noise', 'Low noise'], ['dust', 'Low dust']];
-  return `<table><thead><tr><th>Manufacturer opinion: ${scored[0].brand}'s 1–10 scores, higher is better</th>${scored.map((p) => `<th class="num">${padName(p)}</th>`).join('')}</tr></thead><tbody>
-    ${axes.map(([k, label]) => `<tr><td>${label}</td>${scored.map((p) => `<td class="num">${p.radar[k] ?? '–'}</td>`).join('')}</tr>`).join('')}</tbody></table>
-    <p class="hint">Read off ${scored.map((p) => `<a href="${p.radar.url}">${padName(p)}'s chart</a>`).join(', ')}. Never used in the bias maths.</p>`;
+  return `<table><thead><tr><th>Manufacturer opinion: ${esc(scored[0].brand)}'s 1–10 scores, higher is better</th>${scored.map((p) => `<th class="num">${padName(p)}</th>`).join('')}</tr></thead><tbody>
+    ${axes.map(([k, label]) => `<tr><td>${label}</td>${scored.map((p) => `<td class="num">${esc(p.radar[k] ?? '–')}</td>`).join('')}</tr>`).join('')}</tbody></table>
+    <p class="hint">Read off ${scored.map((p) => link(p.radar.url, `${p.brand} ${p.compound}'s chart`)).join(', ')}. Never used in the bias maths.</p>`;
 }
 
 function renderCompare(front, rear) {
   const pads = front === rear ? [front] : [front, rear];
   const scored = pads.filter((p) => p.radar);
   const unscored = pads.filter((p) => !p.radar);
-  const claims = (p) => (p.claims || []).map((c) => `<li>“${c.quote}” <a href="${c.url}">source</a></li>`).join('') || '<li>No published claims recorded.</li>';
+  const claims = (p) => (p.claims || []).map((c) => `<li>“${esc(c.quote)}” ${link(c.url, 'source')}</li>`).join('') || '<li>No published claims recorded.</li>';
   let radar = '<p class="hint">Manufacturer opinion: no 1–10 scores (cold bite, average grip, fade, wear life, bed-in, noise, dust) are recorded for these pads in this snapshot. Scores, when present, are never used in the bias maths. EBC\'s scores for compounds without a friction curve are under the pad pickers.</p>';
   if (scored.length) {
     radar = `${radarTable(scored)}${unscored.map((p) => `<p class="hint">No 1–10 scores recorded for ${padName(p)}.</p>`).join('')}`;
@@ -369,10 +379,10 @@ function renderCarFields(car) {
   const label = { verified: 'Verified', derived: 'Derived', estimate: 'Estimate' };
   const rows = Object.entries(car.fields).map(([k, f]) => {
     const val = Array.isArray(f.value) ? f.value.join(', ') : f.value;
-    const how = f.source_url ? `<a href="${f.source_url}">source</a>${f.quote ? `: “${f.quote}”` : ''}` : (f.derivation || '');
-    return `<tr><td>${k.replace(/_/g, ' ')}</td><td class="num">${val} ${f.unit || ''}</td><td><span class="flag ${f.status === 'estimate' ? 'estimate' : ''}">${label[f.status]}</span></td><td>${how}</td></tr>`;
+    const how = f.source_url ? `${link(f.source_url, 'source')}${f.quote ? `: “${esc(f.quote)}”` : ''}` : esc(f.derivation || '');
+    return `<tr><td>${esc(k.replace(/_/g, ' '))}</td><td class="num">${esc(val)} ${esc(f.unit || '')}</td><td><span class="flag ${f.status === 'estimate' ? 'estimate' : ''}">${esc(label[f.status])}</span></td><td>${how}</td></tr>`;
   }).join('');
-  $('car-fields').innerHTML = `<h3>${carLabel(car)}: stock brakes</h3><table><thead><tr><th>Field</th><th class="num">Value</th><th>Status</th><th>Source or derivation</th></tr></thead><tbody>${rows}</tbody></table>`;
+  $('car-fields').innerHTML = `<h3>${esc(carLabel(car))}: stock brakes</h3><table><thead><tr><th>Field</th><th class="num">Value</th><th>Status</th><th>Source or derivation</th></tr></thead><tbody>${rows}</tbody></table>`;
 }
 
 function renderReceipts() {
@@ -382,21 +392,22 @@ function renderReceipts() {
     return;
   }
   const match = state.wasmSha === r.wasm_sha256 && r.wasm_commit === r.commit && r.wasm_compiler_sha256 === r.compiler_sha256;
-  const status = r.proved && match
+  const status = r.proved === true && match
     ? '<span class="flag proved">proved</span>'
     : `<span class="flag unverified">unverified build</span>${!match ? ' The loaded WebAssembly module does not match these receipts.' : ''}${!r.proved ? ' This build was not proved.' : ''}`;
-  const rows = r.contracts.map((c) => `<tr><td><code>${c.name}</code></td><td><span class="flag ${c.status}">${c.status}</span></td></tr>`).join('');
+  const statusClass = (s) => (s === 'proved' || s === 'tested' ? s : 'unverified');
+  const rows = r.contracts.map((c) => `<tr><td><code>${esc(c.name)}</code></td><td><span class="flag ${statusClass(c.status)}">${esc(c.status)}</span></td></tr>`).join('');
   $('receipts').innerHTML = `<p>Status: ${status}</p>
     <table><tbody>
-      <tr><th>Compiler SHA-256</th><td><code>${r.compiler_sha256}</code></td></tr>
-      <tr><th>Compiler image digest</th><td><code>ghcr.io/nwnuyhs/rattle:full@${r.compiler_image_digest}</code></td></tr>
-      <tr><th>Commit</th><td><a href="https://github.com/lstod/pad-data/commit/${r.commit}"><code>${r.commit}</code></a></td></tr>
-      <tr><th>CI run</th><td><a href="${r.run_url}">${r.run_url}</a></td></tr>
-      <tr><th>Proved</th><td>${r.proved ? 'true' : 'false'}</td></tr>
-      <tr><th>WebAssembly module SHA-256</th><td><code>${state.wasmSha}</code> ${state.wasmSha === r.wasm_sha256 ? '(matches receipts)' : `<span class="flag unverified">receipts say ${r.wasm_sha256}</span>`}</td></tr>
-      <tr><th>WebAssembly commit, compiler</th><td><code>${r.wasm_commit}</code>, <code>${r.wasm_compiler_sha256}</code></td></tr>
-      <tr><th>WebAssembly backend</th><td>WebAssembly backend: unverified (<code>${r.wasm_backend}</code>). The proofs cover the program down to MIR; the module's machine code is tested by the golden cases, not proved.</td></tr>
-      <tr><th>Built</th><td>${r.built_at}</td></tr>
+      <tr><th>Compiler SHA-256</th><td><code>${esc(r.compiler_sha256)}</code></td></tr>
+      <tr><th>Compiler image digest</th><td><code>ghcr.io/nwnuyhs/rattle:full@${esc(r.compiler_image_digest)}</code></td></tr>
+      <tr><th>Commit</th><td>${/^[0-9a-f]{40}$/.test(r.commit) ? `<a href="https://github.com/lstod/pad-data/commit/${r.commit}"><code>${r.commit}</code></a>` : `<code>${esc(r.commit)}</code>`}</td></tr>
+      <tr><th>CI run</th><td>${link(r.run_url, r.run_url)}</td></tr>
+      <tr><th>Proved</th><td>${r.proved === true ? 'true' : 'false'}</td></tr>
+      <tr><th>WebAssembly module SHA-256</th><td><code>${state.wasmSha}</code> ${state.wasmSha === r.wasm_sha256 ? '(matches receipts)' : `<span class="flag unverified">receipts say ${esc(r.wasm_sha256)}</span>`}</td></tr>
+      <tr><th>WebAssembly commit, compiler</th><td><code>${esc(r.wasm_commit)}</code>, <code>${esc(r.wasm_compiler_sha256)}</code></td></tr>
+      <tr><th>WebAssembly backend</th><td>WebAssembly backend: unverified (<code>${esc(r.wasm_backend)}</code>). The proofs cover the program down to MIR; the module's machine code is tested by the golden cases, not proved.</td></tr>
+      <tr><th>Built</th><td>${esc(r.built_at)}</td></tr>
     </tbody></table>
     <h3>Contracts</h3><table><tbody>${rows}</tbody></table>`;
 }
@@ -430,23 +441,23 @@ function refillPads() {
   fillPads($('rear-pad'), $('rear-pad').value || 'ebc/rp-x', onlyFit);
   const unpublished = state.data.pads.filter((p) => p.kind === 'unpublished');
   $('unpublished').innerHTML = `<summary>${unpublished.length} compounds are listed but can't be selected</summary><ul>${unpublished
-    .map((p) => `<li><strong>${padName(p)}</strong>: ${unpublishedText(p)}.${p.claims?.length ? ` ${quoteList(p)}` : ` <a href="${p.source.url}">source</a>`}</li>`).join('')}</ul>${
+    .map((p) => `<li><strong>${padName(p)}</strong>: ${unpublishedText(p)}.${p.claims?.length ? ` ${quoteList(p)}` : ` ${link(p.source?.url, 'source')}`}</li>`).join('')}</ul>${
     unpublished.some((p) => p.radar) ? radarTable(unpublished.filter((p) => p.radar)) : ''}`;
   const fits = Object.entries(state.fit);
   $('fitment-note').hidden = !onlyFit;
   $('fitment-note').innerHTML = onlyFit
-    ? `Published fitment for this car: ${fits.map(([id, f]) => `${padName(padById(id))} ${f.rows.map((r) => `${r.part_number} (${r.model} ${r.years})`).join(', ')} <a href="${f.url}">source</a>`).join('; ') || 'none'}. Only EBC RP-X publishes a fitment table in this release.`
+    ? `Published fitment for this car: ${fits.map(([id, f]) => `${padName(padById(id))} ${esc(f.rows.map((r) => `${r.part_number} (${r.model} ${r.years})`).join(', '))} ${link(f.url, 'source')}`).join('; ') || 'none'}. Only EBC RP-X publishes a fitment table in this release.`
     : '';
 }
 
 async function main() {
   try { await load(); } catch (err) {
-    $('verdict').innerHTML = `<p class="message error">The page could not load its data or WebAssembly module: ${err.message}</p>`;
+    $('verdict').innerHTML = `<p class="message error">The page could not load its data or WebAssembly module: ${esc(err.message)}</p>`;
     return;
   }
   const h = readHash();
   const cars = state.data.cars;
-  $('car-list').innerHTML = cars.map((c) => `<option value="${carLabel(c)}">`).join('');
+  $('car-list').replaceChildren(...cars.map((c) => Object.assign(document.createElement('option'), { value: carLabel(c) })));
   state.car = cars.find((c) => c.id === h.car) || cars.find((c) => c.id === 'ford-focus-rs-2016') || cars[0];
   $('car-search').value = carLabel(state.car);
   $('car-note').textContent = 'Stock brakes. One car in this release.';
