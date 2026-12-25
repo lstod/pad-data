@@ -48,7 +48,7 @@ MISSION_FIT_SIZE = 59727
 MISSION_FIT_HEADER = bytes.fromhex("0e20ce523fe900002e464954")
 
 MAX_SPEED_SETTING_MS = 80
-# gpforge's runner.ts uses 2.5 m for Garmin and watch devices; Mission.fit is from a Garmin watch.
+# Horizontal accuracy passed to the gpforge cross-check for Mission.fit, a Garmin watch recording.
 DEVICE_ACCURACY_M = 2.5
 
 G = 9.80665

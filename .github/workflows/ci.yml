@@ -90,9 +90,17 @@ jobs:
           rm -rf build/pad_core_false && cp -r build/pad_core build/pad_core_false
           [ "$(grep -c '(result ≤ 1000)' build/pad_core_false/src/main.rt)" -eq 1 ]
           sed -i 's/(result ≤ 1000)/(result ≤ 999)/' build/pad_core_false/src/main.rt
+          log=build/negative-control.log
           if docker run --rm -v "$PWD":/src -w /src "$RATTLE_IMAGE" \
-               rattle-run --proved --build-only --name pad_core -o /src/build/pad_core_false.bin build/pad_core_false; then
+               rattle-run --proved --build-only --name pad_core -o /src/build/pad_core_false.bin build/pad_core_false > "$log" 2>&1; then
+            cat "$log"
             echo "the prover accepted bias_milli with result ≤ 999, which is false at mu_r = 0"
+            exit 1
+          fi
+          cat "$log"
+          want="error: \`bias_milli\` has goals that its tactic doesn't prove"
+          if ! grep -qF "$want" "$log" || [ "$(grep -c 'has goals that its tactic' "$log")" -ne 1 ]; then
+            echo "the build failed, but not only because bias_milli's weakened contract was rejected"
             exit 1
           fi
           echo "negative control: the false contract was rejected"
