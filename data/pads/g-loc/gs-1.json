@@ -1,0 +1,37 @@
+{
+  "brand": "G-LOC",
+  "compound": "GS-1",
+  "kind": "range_only",
+  "temp_unit": "C",
+  "points": [
+    [20, 470],
+    [426, 470]
+  ],
+  "uncertainty_milli": 50,
+  "uncertainty_status": "estimate",
+  "span": [20, 426],
+  "third_party": true,
+  "claimed_mu_milli": [470, 470],
+  "claims": [
+    {
+      "quote": "G-LOC™ GS-1 operating range starts at ambient up to 800°F (426°C).",
+      "url": "https://www.g-locbrakes.com/products/brake-compounds/compounds-gs-1/"
+    },
+    {
+      "quote": "GS-1 – Street / Autocross ... Temp Range: Ambient–800°F | Friction: ~0.47",
+      "url": "https://trackprepperformance.com/products/16-mazda-mx-5-g-loc-front-brake-pads"
+    }
+  ],
+  "source": {
+    "url": "https://trackprepperformance.com/products/16-mazda-mx-5-g-loc-front-brake-pads",
+    "retrieved": "2026-12-24",
+    "method": "third-party-claim"
+  },
+  "span_estimate": {
+    "end": "min",
+    "value": 20,
+    "quote": "ambient",
+    "derivation": "G-LOC and the retailer give the lower end only as 'ambient'; taken as 20 °C, a standard reference ambient. Not a published figure."
+  },
+  "note": "Retailer mu figure (G-LOC publishes none: https://www.g-locbrakes.com/faqwd/what-is-coefficient-of-friction-2/); span is G-LOC's official range in deg C as printed on https://www.g-locbrakes.com/products/brake-compounds/compounds-gs-1/, except the min end, 20 C, an estimate for 'ambient' (see span_estimate)."
+}

@@ -1,0 +1,33 @@
+{
+  "brand": "EBC",
+  "compound": "Bluestuff NDX",
+  "kind": "curve",
+  "temp_unit": "C",
+  "points": [
+    [0, 467],
+    [100, 475],
+    [200, 488],
+    [300, 500],
+    [400, 509],
+    [500, 509],
+    [551, 500]
+  ],
+  "uncertainty_milli": 5,
+  "uncertainty_status": "measured",
+  "span": [0, 551],
+  "claims": [
+    {
+      "quote": "Medium torque BlueStuffTM NDX at 0.52Mμ Fast bed in trackday and race pad with medium lifetime Excellent wear life when operated at temperatures 0-600°C /1112°F",
+      "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=6"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf",
+    "page": 6,
+    "chart_version": "Racing catalogue issue 902, 2025",
+    "retrieved": "2026-12-24",
+    "method": "vector",
+    "line_width_milli": 9
+  },
+  "note": "EBC's only spidergram for Bluestuff NDX (racing catalogue page 7, https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=7) has a 'Control' axis in place of 'Low Dust', so no radar is recorded."
+}

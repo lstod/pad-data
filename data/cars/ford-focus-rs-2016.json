@@ -1,0 +1,136 @@
+{
+  "id": "ford-focus-rs-2016",
+  "make": "Ford",
+  "model": "Focus RS",
+  "years": [2016, 2018],
+  "market": "North America",
+  "fields": {
+    "curb_weight": {
+      "value": 3465,
+      "unit": "lb",
+      "status": "verified",
+      "source_url": "https://www.caranddriver.com/reviews/comparison-test/a14498932/2017-ford-focus-rs-vs-2017-honda-civic-type-r-comparison-test/",
+      "quote": "Curb 3465 lb",
+      "note": "Car and Driver test table, Weight section, 2017 Ford Focus RS column (US car); prose also says 'the 3465-pound Ford'. Weighing conditions not stated. Other sources: Ford US spec sheet 'Curb weight (lb)# ... 3434', '# Represents the lightest curbweight assuming driver at 165lbs, full fluid levels and 90% fuel levels'; MotorTrend first test (2016, US) 'CURB WEIGHT (F/R DIST) 3,417 lb (59/41%)'. Not used in the bias calculation."
+    },
+    "front_weight_fraction": {
+      "value": 0.593,
+      "unit": "fraction",
+      "status": "verified",
+      "source_url": "https://www.caranddriver.com/reviews/comparison-test/a14498932/2017-ford-focus-rs-vs-2017-honda-civic-type-r-comparison-test/",
+      "quote": "%Front/%Rear 59.3/40.7",
+      "note": "Car and Driver test table, Weight section, 2017 Ford Focus RS column (US car). Second source: MotorTrend first test, https://www.motortrend.com/reviews/2016-ford-focus-rs-first-test-review, 'CURB WEIGHT (F/R DIST) 3,417 lb (59/41%)'."
+    },
+    "wheelbase": {
+      "value": 2647,
+      "unit": "mm",
+      "status": "verified",
+      "source_url": "https://web.archive.org/web/20210205141605/https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2017/focus-rs/2017-focus-rs-specs.pdf",
+      "quote": "Wheelbase (mm) 2647",
+      "note": "Ford US technical specifications (US market), read from the Wayback Machine copy of the Ford media URL because media.ford.com returns 403 to scripted fetches. Ford of Europe sheet (EU market, https://web.archive.org/web/20260303161010/https://media.ford.com/content/dam/fordmedia/Europe/documents/productReleases/Focus%20RS/FocusRS_TechnicalSpecifications_EU.pdf) gives the same 'Wheelbase (mm) 2647'."
+    },
+    "cg_height_min": {
+      "value": 496,
+      "unit": "mm",
+      "status": "estimate",
+      "derivation": "Car and Driver measured 'CG Height 21.5 in' for the 2017 Ford Focus RS (test table, Weight section, https://www.caranddriver.com/reviews/comparison-test/a14498932/2017-ford-focus-rs-vs-2017-honda-civic-type-r-comparison-test/). 21.5 in x 25.4 = 546.1 mm, rounded to 546 mm. Minimum = 546 - 50 = 496 mm. The +-50 mm band (range exactly 100 mm wide) is this project's estimate band for load, fuel and driver variation, not a published figure."
+    },
+    "cg_height_max": {
+      "value": 596,
+      "unit": "mm",
+      "status": "estimate",
+      "derivation": "Car and Driver measured 'CG Height 21.5 in' for the 2017 Ford Focus RS (test table, Weight section, https://www.caranddriver.com/reviews/comparison-test/a14498932/2017-ford-focus-rs-vs-2017-honda-civic-type-r-comparison-test/). 21.5 in x 25.4 = 546.1 mm, rounded to 546 mm. Maximum = 546 + 50 = 596 mm. The +-50 mm band (range exactly 100 mm wide) is this project's estimate band for load, fuel and driver variation, not a published figure."
+    },
+    "front_piston_diameters": {
+      "value": [38, 38, 38, 38],
+      "unit": "mm",
+      "status": "verified",
+      "source_url": "https://web.archive.org/web/20210205141605/https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2017/focus-rs/2017-focus-rs-specs.pdf",
+      "quote": "Piston calliper dimensions (mm) 4 x 38mm diameter",
+      "note": "Front column of the Brakes table, Ford US technical specifications (Wayback copy). Same text in the Ford of Europe sheet."
+    },
+    "front_caliper_type": {
+      "value": "opposed",
+      "unit": null,
+      "status": "derived",
+      "source_url": "https://web.archive.org/web/20210205141605/https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2017/focus-rs/2017-focus-rs-specs.pdf",
+      "quote": "Brembo four-piston monoblock calliper",
+      "derivation": "A monoblock caliper is a one-piece fixed caliper with pistons on both sides of the disc, so the four pistons are two per pad face: the face that sets D2 has 2 x 38 mm pistons."
+    },
+    "rear_piston_diameters": {
+      "value": [38],
+      "unit": "mm",
+      "status": "verified",
+      "source_url": "https://web.archive.org/web/20210205141605/https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2017/focus-rs/2017-focus-rs-specs.pdf",
+      "quote": "1 x 38mm diameter",
+      "note": "Rear column of the Brakes table, Ford US technical specifications (Wayback copy). Also Brembo catalogue (EU), https://www.bremboparts.com/europe/en/catalogue/ford-focus-iii-2-3-rs-awd/000117983-1, rear calipers F 24 206 / F 24 207 / F 49 110 / F 49 111: 'Diameter 38 mm' 'Number of pistons 1'."
+    },
+    "rear_caliper_type": {
+      "value": "floating",
+      "unit": null,
+      "status": "verified",
+      "source_url": "https://web.archive.org/web/20210205141605/https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2017/focus-rs/2017-focus-rs-specs.pdf",
+      "quote": "Integrated park-brake, floating calliper"
+    },
+    "front_rotor_diameter": {
+      "value": 350,
+      "unit": "mm",
+      "status": "verified",
+      "source_url": "https://web.archive.org/web/20210205141605/https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2017/focus-rs/2017-focus-rs-specs.pdf",
+      "quote": "350 x 25mm ventilated disc",
+      "note": "Also Brembo catalogue (EU) front disc 09.D574.11: 'Diameter 350 mm'."
+    },
+    "rear_rotor_diameter": {
+      "value": 302,
+      "unit": "mm",
+      "status": "verified",
+      "source_url": "https://web.archive.org/web/20210205141605/https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2017/focus-rs/2017-focus-rs-specs.pdf",
+      "quote": "302 x 11mm solid disc",
+      "note": "Also Brembo catalogue (EU) rear disc 08.D575.11: 'Diameter 302 mm'."
+    },
+    "front_pad_height": {
+      "value": 78,
+      "unit": "mm",
+      "status": "verified",
+      "source_url": "https://www.bremboparts.com/europe/en/catalogue/ford-focus-iii-2-3-rs-awd/000117983-1",
+      "quote": "Width 138 mm Thickness 15 mm Height 78 mm",
+      "note": "Brembo catalogue (EU market), FORD FOCUS III 2.3 RS AWD 07/15 - 02/18, front pad P 24 202 (FMSI D1977). Cross-check: EBC DP32274C (FMSI D1977), https://www.cspracing.com/products/ebc-dp32274c-16-18-ford-focus-rs-redstuff-ceramic-low-dust-front-brake-pads, 'Pad Dimensions: 137.8 x 77.9 x 15mm'."
+    },
+    "rear_pad_height": {
+      "value": 52,
+      "unit": "mm",
+      "status": "verified",
+      "source_url": "https://www.bremboparts.com/europe/en/catalogue/ford-focus-iii-2-3-rs-awd/000117983-1",
+      "quote": "Width 123 mm Thickness 16 mm Height 52 mm",
+      "note": "Brembo catalogue (EU market), rear pad P 24 216, 'Construction Year from:01/2016'. The earlier rear pad P 24 148 (to 01/2016) has the same 'Height 52 mm'."
+    },
+    "front_r_eff": {
+      "value": 136,
+      "unit": "mm",
+      "status": "estimate",
+      "derivation": "Effective radius taken at the pad's radial centre: rotor radius minus half the pad height, assuming the pad's outer edge sits at the rotor's outer edge. Rotor 350 mm ('350 x 25mm ventilated disc', Ford US spec sheet) gives radius 175 mm; pad height 78 mm ('Height 78 mm', Brembo P 24 202) gives 39 mm. 175 - 39 = 136 mm. Ford does not publish r_eff; the true value depends on the pad's radial position on the disc."
+    },
+    "rear_r_eff": {
+      "value": 125,
+      "unit": "mm",
+      "status": "estimate",
+      "derivation": "Effective radius taken at the pad's radial centre: rotor radius minus half the pad height, assuming the pad's outer edge sits at the rotor's outer edge. Rotor 302 mm ('302 x 11mm solid disc', Ford US spec sheet) gives radius 151 mm; pad height 52 mm ('Height 52 mm', Brembo P 24 216) gives 26 mm. 151 - 26 = 125 mm. Ford does not publish r_eff; the true value depends on the pad's radial position on the disc."
+    },
+    "tyre_size": {
+      "value": "235/35 R19",
+      "unit": null,
+      "status": "verified",
+      "source_url": "https://web.archive.org/web/20210205141605/https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2017/focus-rs/2017-focus-rs-specs.pdf",
+      "quote": "Michelin Pilot Super Sport 235/35 R19",
+      "note": "Standard tyre, front and rear. Car and Driver's test car: 'Michelin Pilot Super Sport 235/35ZR-19 (91Y)'."
+    },
+    "tyre_radius": {
+      "value": 324,
+      "unit": "mm",
+      "status": "derived",
+      "source_url": "https://web.archive.org/web/20210205141605/https://media.ford.com/content/dam/fordmedia/North%20America/US/product/2017/focus-rs/2017-focus-rs-specs.pdf",
+      "quote": "Michelin Pilot Super Sport 235/35 R19",
+      "derivation": "Unloaded geometric radius of 235/35 R19: rim radius 19 x 25.4 / 2 = 241.3 mm plus sidewall 0.35 x 235 = 82.25 mm, total 323.55 mm, rounded to 324 mm. Same size front and rear, so it cancels in the bias ratio."
+    }
+  }
+}

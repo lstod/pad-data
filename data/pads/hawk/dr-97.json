@@ -1,0 +1,39 @@
+{
+  "brand": "Hawk",
+  "compound": "DR-97",
+  "kind": "curve",
+  "temp_unit": "F",
+  "points": [
+    [100, 573],
+    [150, 554],
+    [200, 533],
+    [250, 527],
+    [300, 527],
+    [350, 527],
+    [400, 527],
+    [450, 527],
+    [500, 527],
+    [550, 526],
+    [600, 520],
+    [650, 501],
+    [700, 480],
+    [720, 462],
+    [750, 428],
+    [780, 387],
+    [800, 356],
+    [850, 278],
+    [872, 245]
+  ],
+  "uncertainty_milli": 3,
+  "uncertainty_status": "measured",
+  "span": [100, 872],
+  "claims": [],
+  "source": {
+    "url": "https://s3.us-east-1.amazonaws.com/hawkperformance.staging.assets/public/uploads/vehicles/All-Motorsports-Mu-v.-Temp-Rev-3.jpg",
+    "chart_version": "Rev-3",
+    "page_url": "https://www.hawkperformance.com/compounds/motorsports",
+    "retrieved": "2026-12-24",
+    "method": "colour",
+    "line_width_milli": 6
+  }
+}

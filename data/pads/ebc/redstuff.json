@@ -1,0 +1,32 @@
+{
+  "brand": "EBC",
+  "compound": "Redstuff",
+  "kind": "unpublished",
+  "temp_unit": "C",
+  "points": [],
+  "uncertainty_milli": null,
+  "uncertainty_status": null,
+  "span": null,
+  "claims": [
+    {
+      "quote": "Nominal friction coefficient 0.5 with approx. 50% dust reduction.",
+      "url": "https://www.ebcbrakes.com/products/ebc-redstuff-ceramic-brake-pads/"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/products/ebc-redstuff-ceramic-brake-pads/",
+    "retrieved": "2026-12-24",
+    "method": "none"
+  },
+  "note": "No friction-vs-temperature curve or temperature span published; listed, not selectable. Radar scores read off EBC's spidergram titled 'Red Stuff' by scripts/extract.py from the chart's ring corners and fill edges (every vertex within 0.07 ring of a whole ring); the title was matched by eye.",
+  "radar": {
+    "cold_bite": 7,
+    "average_mu": 6,
+    "fade": 6,
+    "wear_life": 7,
+    "bed_in": 5,
+    "noise": 9,
+    "dust": 10,
+    "url": "https://www.ebcbrakes.com/wp-content/uploads/2021/06/Spidergrams_November_2022_Redstuff.jpg"
+  }
+}

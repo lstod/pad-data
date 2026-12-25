@@ -1,0 +1,270 @@
+{
+  "source_file_sha256": "64d4fe9460a5055535b27c70456eeb1c31ba95ee2345a14092b606fa7ddd2684",
+  "sample_rate_hz": 1.0,
+  "method": "fit_speed_channel_1hz",
+  "smoothing": "none: deceleration is finite differences of the FIT enhanced_speed channel at 1 Hz, without gpforge smoothing",
+  "max_speed_setting_ms": 80,
+  "gpforge_commit": "789ff1f4d2de8a2bb887af953db4eec9adb28c92",
+  "gpforge_crosscheck": {
+    "passed": false,
+    "median_error_ms": 20.0,
+    "pairs_over_5_ms": 557,
+    "pairs_total": 641,
+    "worst_error_ms": 46.32,
+    "smoothed_max_speed_ms": 83.0,
+    "recorded_max_speed_ms": 48.04,
+    "filterpy_version": "1.4.5"
+  },
+  "zones": [
+    {
+      "n": 1,
+      "entry_kph": 88.7,
+      "exit_kph": 61.7,
+      "peak_decel_milli_g": 446,
+      "sustained_decel_milli_g": 382,
+      "duration_s": 2.0
+    },
+    {
+      "n": 2,
+      "entry_kph": 124.9,
+      "exit_kph": 53.9,
+      "peak_decel_milli_g": 862,
+      "sustained_decel_milli_g": 740,
+      "duration_s": 3.0
+    },
+    {
+      "n": 3,
+      "entry_kph": 119.2,
+      "exit_kph": 89.4,
+      "peak_decel_milli_g": 423,
+      "sustained_decel_milli_g": 423,
+      "duration_s": 2.0
+    },
+    {
+      "n": 4,
+      "entry_kph": 103.7,
+      "exit_kph": 64.4,
+      "peak_decel_milli_g": 606,
+      "sustained_decel_milli_g": 556,
+      "duration_s": 2.0
+    },
+    {
+      "n": 5,
+      "entry_kph": 167.1,
+      "exit_kph": 69.8,
+      "peak_decel_milli_g": 918,
+      "sustained_decel_milli_g": 802,
+      "duration_s": 4.0
+    },
+    {
+      "n": 6,
+      "entry_kph": 92.7,
+      "exit_kph": 67.2,
+      "peak_decel_milli_g": 362,
+      "sustained_decel_milli_g": 362,
+      "duration_s": 2.0
+    },
+    {
+      "n": 7,
+      "entry_kph": 130.8,
+      "exit_kph": 54.1,
+      "peak_decel_milli_g": 1008,
+      "sustained_decel_milli_g": 797,
+      "duration_s": 3.0
+    },
+    {
+      "n": 8,
+      "entry_kph": 127.7,
+      "exit_kph": 84.0,
+      "peak_decel_milli_g": 742,
+      "sustained_decel_milli_g": 620,
+      "duration_s": 2.0
+    },
+    {
+      "n": 9,
+      "entry_kph": 164.7,
+      "exit_kph": 66.6,
+      "peak_decel_milli_g": 1260,
+      "sustained_decel_milli_g": 821,
+      "duration_s": 3.0
+    },
+    {
+      "n": 10,
+      "entry_kph": 86.4,
+      "exit_kph": 55.1,
+      "peak_decel_milli_g": 457,
+      "sustained_decel_milli_g": 443,
+      "duration_s": 2.0
+    },
+    {
+      "n": 11,
+      "entry_kph": 134.9,
+      "exit_kph": 57.5,
+      "peak_decel_milli_g": 994,
+      "sustained_decel_milli_g": 641,
+      "duration_s": 3.0
+    },
+    {
+      "n": 12,
+      "entry_kph": 126.6,
+      "exit_kph": 85.7,
+      "peak_decel_milli_g": 603,
+      "sustained_decel_milli_g": 579,
+      "duration_s": 2.0
+    },
+    {
+      "n": 13,
+      "entry_kph": 129.7,
+      "exit_kph": 64.8,
+      "peak_decel_milli_g": 728,
+      "sustained_decel_milli_g": 683,
+      "duration_s": 3.0
+    },
+    {
+      "n": 14,
+      "entry_kph": 171.3,
+      "exit_kph": 52.9,
+      "peak_decel_milli_g": 1066,
+      "sustained_decel_milli_g": 736,
+      "duration_s": 5.0
+    },
+    {
+      "n": 15,
+      "entry_kph": 85.6,
+      "exit_kph": 47.3,
+      "peak_decel_milli_g": 373,
+      "sustained_decel_milli_g": 357,
+      "duration_s": 3.0
+    },
+    {
+      "n": 16,
+      "entry_kph": 131.3,
+      "exit_kph": 59.5,
+      "peak_decel_milli_g": 1050,
+      "sustained_decel_milli_g": 571,
+      "duration_s": 3.0
+    },
+    {
+      "n": 17,
+      "entry_kph": 99.3,
+      "exit_kph": 77.4,
+      "peak_decel_milli_g": 310,
+      "sustained_decel_milli_g": 310,
+      "duration_s": 2.0
+    },
+    {
+      "n": 18,
+      "entry_kph": 119.6,
+      "exit_kph": 66.9,
+      "peak_decel_milli_g": 502,
+      "sustained_decel_milli_g": 345,
+      "duration_s": 4.0
+    },
+    {
+      "n": 19,
+      "entry_kph": 150.9,
+      "exit_kph": 63.6,
+      "peak_decel_milli_g": 1100,
+      "sustained_decel_milli_g": 938,
+      "duration_s": 3.0
+    },
+    {
+      "n": 20,
+      "entry_kph": 92.4,
+      "exit_kph": 63.5,
+      "peak_decel_milli_g": 411,
+      "sustained_decel_milli_g": 411,
+      "duration_s": 2.0
+    },
+    {
+      "n": 21,
+      "entry_kph": 138.1,
+      "exit_kph": 38.6,
+      "peak_decel_milli_g": 805,
+      "sustained_decel_milli_g": 540,
+      "duration_s": 5.0
+    },
+    {
+      "n": 22,
+      "entry_kph": 125.3,
+      "exit_kph": 72.9,
+      "peak_decel_milli_g": 658,
+      "sustained_decel_milli_g": 524,
+      "duration_s": 3.0
+    },
+    {
+      "n": 23,
+      "entry_kph": 81.3,
+      "exit_kph": 57.8,
+      "peak_decel_milli_g": 354,
+      "sustained_decel_milli_g": 332,
+      "duration_s": 2.0
+    },
+    {
+      "n": 24,
+      "entry_kph": 130.8,
+      "exit_kph": 57.4,
+      "peak_decel_milli_g": 779,
+      "sustained_decel_milli_g": 475,
+      "duration_s": 4.0
+    },
+    {
+      "n": 25,
+      "entry_kph": 152.8,
+      "exit_kph": 68.2,
+      "peak_decel_milli_g": 926,
+      "sustained_decel_milli_g": 851,
+      "duration_s": 3.0
+    },
+    {
+      "n": 26,
+      "entry_kph": 136.0,
+      "exit_kph": 53.6,
+      "peak_decel_milli_g": 951,
+      "sustained_decel_milli_g": 914,
+      "duration_s": 3.0
+    },
+    {
+      "n": 27,
+      "entry_kph": 126.0,
+      "exit_kph": 85.8,
+      "peak_decel_milli_g": 734,
+      "sustained_decel_milli_g": 569,
+      "duration_s": 2.0
+    },
+    {
+      "n": 28,
+      "entry_kph": 118.5,
+      "exit_kph": 57.9,
+      "peak_decel_milli_g": 900,
+      "sustained_decel_milli_g": 461,
+      "duration_s": 3.0
+    },
+    {
+      "n": 29,
+      "entry_kph": 173.0,
+      "exit_kph": 64.5,
+      "peak_decel_milli_g": 1019,
+      "sustained_decel_milli_g": 844,
+      "duration_s": 4.0
+    },
+    {
+      "n": 30,
+      "entry_kph": 113.3,
+      "exit_kph": 61.2,
+      "peak_decel_milli_g": 810,
+      "sustained_decel_milli_g": 737,
+      "duration_s": 2.0
+    },
+    {
+      "n": 31,
+      "entry_kph": 133.4,
+      "exit_kph": 57.0,
+      "peak_decel_milli_g": 921,
+      "sustained_decel_milli_g": 816,
+      "duration_s": 3.0
+    }
+  ],
+  "measured_max_milli_g": 1260,
+  "note": "Deceleration is the 1 Hz finite difference of the Garmin watch's own speed channel (FIT enhanced_speed). That channel agrees with the speed between consecutive GPS fixes (median error 0.66 m/s, 8 of 641 pairs over 5 m/s, worst 5.71 m/s). gpforge's smoothed speed failed the same cross-check against the raw fixes (figures in gpforge_crosscheck) and was not used for deceleration. Peaks from 1 Hz data are approximate and understated. Zones split at any input interval over 2 s (51 in this file). A zone is >= 300 milli-g for >= 1.5 s losing >= 20 km/h."
+}

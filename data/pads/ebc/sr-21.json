@@ -1,0 +1,36 @@
+{
+  "brand": "EBC",
+  "compound": "SR-21",
+  "kind": "curve",
+  "temp_unit": "C",
+  "points": [
+    [0, 557],
+    [100, 573],
+    [200, 589],
+    [300, 597],
+    [400, 608],
+    [500, 614],
+    [600, 603],
+    [700, 600],
+    [800, 599],
+    [900, 585]
+  ],
+  "uncertainty_milli": 5,
+  "uncertainty_status": "measured",
+  "span": [0, 900],
+  "claims": [
+    {
+      "quote": "SR-21TM Features High 0.65mu stable friction Extremely fast bed in, works from cold Heat range 0° to 925°C/1697°F",
+      "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=4"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf",
+    "page": 4,
+    "chart_version": "Racing catalogue issue 902, 2025",
+    "retrieved": "2026-12-24",
+    "method": "vector",
+    "line_width_milli": 9
+  },
+  "note": "EBC's only spidergram for SR-21 (racing catalogue page 7, https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=7) has a 'Control' axis in place of 'Low Dust', so no radar is recorded."
+}

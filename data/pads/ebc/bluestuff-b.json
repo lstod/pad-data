@@ -1,0 +1,33 @@
+{
+  "brand": "EBC",
+  "compound": "Bluestuff B",
+  "kind": "curve",
+  "temp_unit": "C",
+  "points": [
+    [0, 349],
+    [100, 356],
+    [200, 370],
+    [300, 386],
+    [400, 405],
+    [500, 420],
+    [553, 420]
+  ],
+  "uncertainty_milli": 5,
+  "uncertainty_status": "measured",
+  "span": [0, 553],
+  "claims": [
+    {
+      "quote": "This multi use race material is street legal to ECE R90 testing and showing a 0.42Mμ stable friction once bedded stable up to 550°C/1022°F.",
+      "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=6"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf",
+    "page": 6,
+    "chart_version": "Racing catalogue issue 902, 2025",
+    "retrieved": "2026-12-24",
+    "method": "vector",
+    "line_width_milli": 9
+  },
+  "note": "EBC's only spidergram for Bluestuff B (racing catalogue page 7, https://www.ebcbrakes.com/wp-content/uploads/2025/02/EBC_RACING_CAT_ISSUE_902_2025_WEB.pdf#page=7) has a 'Control' axis in place of 'Low Dust', so no radar is recorded."
+}

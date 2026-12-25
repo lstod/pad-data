@@ -2,7 +2,13 @@ name: ci
 on:
   push:
     branches: [main]
+  pull_request:
   workflow_dispatch:
+    inputs:
+      skip_proofs:
+        description: Build without checking proofs; receipts then say proved false and contracts tested or failed
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -10,14 +16,42 @@ concurrency:
   cancel-in-progress: true
 env:
   RATTLE_IMAGE: ghcr.io/nwnuyhs/rattle:full@sha256:311298f7b81fefd0b96c1842b34e4d186b3b70daa3c72e475b139d0c92022126
+  IMAGE_DIGEST: sha256:311298f7b81fefd0b96c1842b34e4d186b3b70daa3c72e475b139d0c92022126
   COMPILER_SHA256: f33002fbf311d44a0c1d4df229dbcbed5bdb06e401a992fb12f615fdc35747e0
+  WASM_BACKEND: midagedev/rattle-wasm-llvm
   WASM_BACKEND_COMMIT: 2e351b9849349235b269b586638f33b054f15d55
+  SKIP_PROOFS: ${{ github.event_name == 'workflow_dispatch' && inputs.skip_proofs && 'true' || 'false' }}
 jobs:
-  spike-proved:
+  checks:
     runs-on: ubuntu-24.04
-    timeout-minutes: 60
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
+      - name: Numbers and links only
+        run: python3 scripts/check_committed.py && python3 scripts/check_committed.py --selftest
+      - name: Pad, car and extraction data
+        run: python3 scripts/check_data.py && python3 scripts/check_data.py --selftest
+      - name: Reference and receipts self-tests
+        run: python3 scripts/reference.py --selftest && python3 scripts/receipts.py --selftest
+      - name: Golden cases
+        run: python3 scripts/golden.py --emit --stats
+      - uses: actions/upload-artifact@v4
+        with:
+          name: golden
+          path: build/golden
+
+  proved:
+    needs: checks
+    runs-on: ubuntu-24.04
+    timeout-minutes: 90
+    outputs:
+      outcome: ${{ steps.outcome.outputs.outcome }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: golden
+          path: build/golden
       - name: Pull the pinned image
         run: docker pull "$RATTLE_IMAGE"
       - name: Compiler hash
@@ -25,36 +59,22 @@ jobs:
           got=$(docker run --rm "$RATTLE_IMAGE" sha256sum /opt/rattle/bin/rattle | cut -d' ' -f1)
           echo "compiler sha256 $got"
           [ "$got" = "$COMPILER_SHA256" ]
-      - name: What the image has
+      - name: Spike, proved hello
         run: |
-          docker run --rm "$RATTLE_IMAGE" sh -c 'command -v rattle-run python3 /usr/bin/time; rattle-run --help 2>&1 | head -40; ls /opt/rattle /opt/rattle/bin' || true
-      - name: Proved build of spike/hello
-        run: |
-          mkdir -p build
-          free -m
-          ( peak=0; while sleep 2; do u=$(free -m | awk '/Mem:/{print $3}'); [ "$u" -gt "$peak" ] && peak=$u && echo "$peak" > /tmp/peak; done ) &
-          sampler=$!
           docker run --rm -v "$PWD":/src -w /src "$RATTLE_IMAGE" \
             rattle-run --proved --build-only -o /src/build/hello spike/hello
-          kill $sampler
-          echo "peak used memory MiB: $(cat /tmp/peak)"
-          ls -l build/hello
           code=0; ./build/hello || code=$?
           echo "hello exit $code"
           [ "$code" -eq 42 ]
-
-  core-proved:
-    runs-on: ubuntu-24.04
-    timeout-minutes: 90
-    steps:
-      - uses: actions/checkout@v4
-      - name: Pull the pinned image
-        run: docker pull "$RATTLE_IMAGE"
-      - name: Proved build of core
+      - name: Join the core
         run: |
           mkdir -p build/pad_core/src
           cat core/src/pad.rt core/src/main_stub.rt > build/pad_core/src/main.rt
           cp -r core/specs core/proofs build/pad_core/
+          sha256sum build/pad_core/src/main.rt
+      - name: Proved build of the core
+        if: env.SKIP_PROOFS != 'true'
+        run: |
           ( peak=0; while sleep 2; do u=$(free -m | awk '/Mem:/{print $3}'); [ "$u" -gt "$peak" ] && peak=$u && echo "$peak" > /tmp/peak; done ) &
           sampler=$!
           code=0
@@ -64,8 +84,45 @@ jobs:
           echo "peak used memory MiB: $(cat /tmp/peak)"
           echo "proved build exit $code"
           [ "$code" -eq 0 ]
+      - name: Negative control, a false contract must not prove
+        if: env.SKIP_PROOFS != 'true'
+        run: |
+          rm -rf build/pad_core_false && cp -r build/pad_core build/pad_core_false
+          [ "$(grep -c '(result ≤ 1000)' build/pad_core_false/src/main.rt)" -eq 1 ]
+          sed -i 's/(result ≤ 1000)/(result ≤ 999)/' build/pad_core_false/src/main.rt
+          if docker run --rm -v "$PWD":/src -w /src "$RATTLE_IMAGE" \
+               rattle-run --proved --build-only --name pad_core -o /src/build/pad_core_false.bin build/pad_core_false; then
+            echo "the prover accepted bias_milli with result ≤ 999, which is false at mu_r = 0"
+            exit 1
+          fi
+          echo "negative control: the false contract was rejected"
+      - name: Unproved build of the core (skip_proofs)
+        if: env.SKIP_PROOFS == 'true'
+        run: |
+          docker run --rm -v "$PWD":/src -w /src "$RATTLE_IMAGE" \
+            rattle-run --unproved --build-only -o /src/build/pad_core.bin build/pad_core
+      - name: Golden program under the pinned compiler
+        run: |
+          docker run --rm -v "$PWD":/src -w /src "$RATTLE_IMAGE" \
+            rattle-run --unproved --build-only -o /src/build/golden/pad_golden.bin build/golden/pad_golden
+          sudo chown -R "$(id -u):$(id -g)" build
+          code=0
+          docker run --rm -v "$PWD":/src -w /src "$RATTLE_IMAGE" build/golden/pad_golden.bin > build/golden/output.txt || code=$?
+          cat build/golden/output.txt
+          python3 scripts/golden.py --check-output build/golden/output.txt --exit-code "$code" \
+            --runner "pinned compiler $COMPILER_SHA256"
+      - id: outcome
+        run: echo "outcome=$([ "$SKIP_PROOFS" = true ] && echo skipped || echo success)" >> "$GITHUB_OUTPUT"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: proved
+          path: |
+            build/pad_core/src/main.rt
+            build/golden/results.json
+            build/golden/output.txt
 
-  spike-wasm:
+  wasm:
+    needs: checks
     runs-on: ubuntu-24.04
     timeout-minutes: 30
     env:
@@ -79,6 +136,10 @@ jobs:
           ref: ${{ env.WASM_BACKEND_COMMIT }}
           path: .rwl
           persist-credentials: false
+      - uses: actions/download-artifact@v4
+        with:
+          name: golden
+          path: build/golden
       - name: Rattle (midagedev/rattle-wasm-llvm)
         uses: ./.rwl
       - name: LLVM 22 and Binaryen
@@ -105,12 +166,72 @@ jobs:
         run: |
           got=$(sha256sum "$(command -v rattle)" | cut -d' ' -f1)
           echo "wasm compiler sha256 $got"
+          echo "$got" > build/wasm-compiler.sha256
           [ "$got" = "$COMPILER_SHA256" ]
       - name: Standard library MIR
         run: time .rwl/library.sh "$LIB"
       - name: Spike module
         run: |
-          mkdir -p build
           .rwl/compile.sh build/spike.wasm --library hello=spike/hello/src/main.rt exports=spike/wasm/exports.rs
-          ls -l build/spike.wasm
           node spike/wasm/check.mjs .rwl/module.mjs build/spike.wasm
+      - name: Core module
+        run: |
+          mkdir -p web/wasm
+          .rwl/compile.sh web/wasm/pad_core.wasm --library pad=core/src/pad.rt pad_exports=core/exports/src/lib.rs
+          ls -l web/wasm/pad_core.wasm
+          sha256sum web/wasm/pad_core.wasm
+      - name: wasm_check
+        run: node scripts/wasm_check.mjs web/wasm/pad_core.wasm
+      - uses: actions/upload-artifact@v4
+        with:
+          name: wasm
+          path: |
+            web/wasm/pad_core.wasm
+            web/exports.json
+            build/wasm-compiler.sha256
+
+  site:
+    needs: [checks, proved, wasm]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: proved
+          path: build/proved
+      - uses: actions/download-artifact@v4
+        with:
+          name: wasm
+          path: build/wasm
+      - name: Receipts
+        run: |
+          python3 scripts/receipts.py \
+            --proved-outcome "${{ needs.proved.outputs.outcome }}" --skip-proofs "$SKIP_PROOFS" \
+            --built-source build/proved/pad_core/src/main.rt --golden build/proved/golden/results.json \
+            --wasm build/wasm/web/wasm/pad_core.wasm --wasm-compiler-sha256 "$(cat build/wasm/build/wasm-compiler.sha256)" \
+            --compiler-sha256 "$COMPILER_SHA256" --image-digest "$IMAGE_DIGEST" \
+            --wasm-backend "$WASM_BACKEND@$WASM_BACKEND_COMMIT" --commit "$GITHUB_SHA" --wasm-commit "$GITHUB_SHA" \
+            --run-url "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" --out build/receipts.json
+      - name: Assemble the site
+        run: |
+          python3 scripts/site.py --out _site --wasm build/wasm/web/wasm/pad_core.wasm \
+            --exports build/wasm/web/exports.json --receipts build/receipts.json
+          find _site -type f | sort
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+
+  deploy:
+    needs: site
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@v4

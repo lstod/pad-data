@@ -1,0 +1,31 @@
+{
+  "brand": "G-LOC",
+  "compound": "R8",
+  "kind": "range_only",
+  "temp_unit": "C",
+  "points": [
+    [23, 560],
+    [676, 560]
+  ],
+  "uncertainty_milli": 50,
+  "uncertainty_status": "estimate",
+  "span": [23, 676],
+  "third_party": true,
+  "claimed_mu_milli": [560, 560],
+  "claims": [
+    {
+      "quote": "A high torque brake compound with a wide operating temperature range of 74°F-1250°F+ (23°C to 676°C+).",
+      "url": "https://www.g-locbrakes.com/products/brake-compounds/compunds-r8/"
+    },
+    {
+      "quote": "R8 – Autocross / Track Day / Enduro ... Temp Range: 200–1250°F | Friction: ~0.56",
+      "url": "https://trackprepperformance.com/products/16-mazda-mx-5-g-loc-front-brake-pads"
+    }
+  ],
+  "source": {
+    "url": "https://trackprepperformance.com/products/16-mazda-mx-5-g-loc-front-brake-pads",
+    "retrieved": "2026-12-24",
+    "method": "third-party-claim"
+  },
+  "note": "Retailer mu figure (G-LOC publishes none: https://www.g-locbrakes.com/faqwd/what-is-coefficient-of-friction-2/); span is G-LOC's official range in deg C as printed on https://www.g-locbrakes.com/products/brake-compounds/compunds-r8/."
+}

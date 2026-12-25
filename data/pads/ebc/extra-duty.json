@@ -1,0 +1,22 @@
+{
+  "brand": "EBC",
+  "compound": "Extra Duty",
+  "kind": "unpublished",
+  "temp_unit": "C",
+  "points": [],
+  "uncertainty_milli": null,
+  "uncertainty_status": null,
+  "span": null,
+  "claims": [
+    {
+      "quote": "These pads are super grippy, high-friction, and designed for the extra braking demands of towing, heavy loads, or trucks with lifted suspension and oversized tires.",
+      "url": "https://www.ebcbrakes.com/products/ebc-extra-duty-light-truck-jeep-and-suv-brake-pads/"
+    }
+  ],
+  "source": {
+    "url": "https://www.ebcbrakes.com/products/ebc-extra-duty-light-truck-jeep-and-suv-brake-pads/",
+    "retrieved": "2026-12-24",
+    "method": "none"
+  },
+  "note": "No friction-vs-temperature curve or temperature span published; listed, not selectable. EBC's Extra Duty page shows a spidergram titled 'Elite by EBC Brakes' (https://www.ebcbrakes.com/wp-content/uploads/2021/06/Spidergrams_November_2022_Elite.jpg), not Extra Duty, so no radar is recorded."
+}
